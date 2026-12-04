@@ -1,0 +1,162 @@
+% P3 - Equipe 6 - Discador de Tons Telefônicos (DTMF)
+% Compilar com pdfLaTeX (Overleaf: envie este arquivo e a pasta figuras/ do projeto).
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage{siunitx}
+\usepackage[hidelinks]{hyperref}
+\sisetup{output-decimal-marker={,}, group-separator={.}}
+\graphicspath{{../figuras/}{figuras/}}
+
+% ---------------------------------------------------------------------------
+% Resultados da gravação real: substitua após executar o notebook (seção 9).
+\newcommand{\taxaReal}{\textbf{[a preencher]}}     % taxa nativa do microfone (Hz)
+\newcommand{\picoReal}{\textbf{[a preencher]}}     % pico da gravação (dBFS)
+\newcommand{\stringReal}{\textbf{[a preencher]}}   % string decodificada
+\newcommand{\acertoReal}{\textbf{[a preencher]}}   % ex.: 7/7
+\newcommand{\erroReal}{\textbf{[a preencher]}}     % erro médio em Hz
+% ---------------------------------------------------------------------------
+
+\title{\vspace{-1.5cm}\textbf{P3 -- Equipe 6 -- Discador de Tons Telefônicos (DTMF)}\\[2pt]
+\large Decodificação de teclas pelo par de frequências com FFT}
+\author{\small
+João Guilherme Miranda Lago (20260001320) \quad
+Luis Eduardo Baima do Lago Melonio Junior (20260001366)\\ \small
+Luis Guilherme Freitas de Almeida Silva (20250071616) \quad
+Wanderson Campos Soares (20260001221) \quad
+Yasmin Serejo Lima (20250071376)}
+\date{\small Processamento Digital de Sinais -- UFMA -- dezembro de 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.6cm}
+
+\section{Objetivo}
+Recuperar a sequência \texttt{159*06\#} digitada num teclado telefônico de 12 teclas, aplicando FFT a
+(i) um sinal \textbf{sintético} de resposta conhecida e (ii) uma \textbf{gravação real} feita pela equipe, e
+comparar os dois com a mesma métrica. A sequência passa pelas sete frequências DTMF e, na maior parte das
+trocas, linha e coluna mudam juntas.
+
+\section{Teoria}
+Cada tecla DTMF soma uma senoide do grupo baixo (linha: 697, 770, 852 ou \SI{941}{Hz}) e uma do grupo alto
+(coluna: 1209, 1336 ou \SI{1477}{Hz}) \cite{q23}:
+$x[n]=A\sin(2\pi f_1 n/f_s)+A\sin(2\pi f_2 n/f_s)$.
+A DFT de um bloco de $N$ amostras janeladas, $X[k]=\sum_{n=0}^{N-1}w[n]\,x[n]\,e^{-j2\pi kn/N}$, calculada pela
+FFT em $O(N\log N)$, concentra cada senoide no bin mais próximo de $k=fN/f_s$, com resolução
+$\Delta f=f_s/N$ \cite{oppenheim}. Cortar o bloco equivale a uma janela retangular, cujos lóbulos laterais
+(\SI{-13}{dB}) espalham energia para outros bins (vazamento); a janela de Hann reduz os lóbulos para
+\SI{-31}{dB}, ao custo de um lóbulo principal duas vezes mais largo \cite{harris} -- aceitável, pois as
+frequências DTMF distam pelo menos \SI{73}{Hz} ($\approx 9$ bins).
+
+\textbf{Método.} Áudio a \SI{8000}{Hz}, mono. A separação dos tons usa a energia de quadros de \SI{20}{ms}
+(160 amostras): o quadro é tom se a energia passar de $4\times$ a do silêncio inicial (\SI{0,5}{s});
+trechos com menos de \SI{0,1}{s} são descartados. De cada tom usam-se as 1024 amostras centrais
+(\SI{128}{ms}) com janela de Hann e FFT. O maior pico em 650--\SI{1000}{Hz} é a linha e o maior em
+1150--\SI{1550}{Hz} é a coluna; o par vira tecla se cada pico estiver a no máximo \SI{20}{Hz} da tabela.
+
+\textbf{Cálculo à mão} (detalhado no Anexo). Com $N=1024$, $\Delta f=8000/1024=\SI{7,8125}{Hz}$. Na tecla 5,
+$k=770\cdot1024/8000=98{,}56\to$ bin 99 (\SI{773,4}{Hz}) e $k=1336\cdot1024/8000=171{,}01\to$ bin 171
+(\SI{1335,9}{Hz}). O pior erro de centro de bin é \SI{3,5}{Hz} (\SI{941}{Hz}), bem dentro de $\pm\SI{20}{Hz}$.
+
+\textbf{Sinais.} \emph{Sintético} (Python): mesmas durações da gravação -- \SI{0,5}{s} de silêncio, tons de
+\SI{0,4}{s} (3200 amostras), pausas de \SI{0,2}{s} (1600 amostras), $A=0{,}5$ e silêncio exatamente nulo;
+as 12 teclas isoladas e a sequência. \emph{Real}: a sequência tocada no teclado de um celular e gravada
+pelo microfone de um computador (WAV PCM 16 bits, \taxaReal{} Hz, pico \picoReal{} dBFS, sem clipagem),
+reamostrada para \SI{8000}{Hz} com filtro polifásico anti-\emph{aliasing} (\texttt{resample\_poly}); o
+gabarito (\texttt{rotulos.csv}: tecla, amostra inicial e final) foi marcado à mão.
+
+\textbf{Métrica.} Acerto = teclas corretas / teclas do gabarito (tecla a mais ou a menos na segmentação
+conta como erro) e erro médio $|f_{bin}-f|$ das duas senoides nas teclas certas.
+
+\section{Resultados}
+Nas 12 teclas isoladas, todos os bins observados coincidem com o cálculo à mão (Fig.~\ref{fig:fft}). A
+Tabela~\ref{tab:res} resume a métrica; a Fig.~\ref{fig:onda} mostra os cortes da segmentação.
+
+\begin{table}[h]
+\centering\small
+\caption{Acerto e erro de frequência (metas do projeto entre parênteses).}\label{tab:res}
+\begin{tabular}{lccc}
+\toprule
+Sinal & Decodificado & Acerto & Erro médio (Hz) \\
+\midrule
+12 teclas isoladas (sintético) & \texttt{123456789*0\#} & 12/12 (12/12) & 1,54 ($<5$) \\
+Sequência \texttt{159*06\#} (sintético) & \texttt{159*06\#} & 7/7 (7/7) & 1,77 ($<5$) \\
+Sequência \texttt{159*06\#} (gravação real) & \stringReal & \acertoReal{} ($\geq 6/7$) & \erroReal \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{fft_tecla5.png}
+\caption{FFT da tecla 5: picos nos bins 99 e 171.}\label{fig:fft}\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{onda_sintetico.png}
+\caption{Sequência sintética: cortes e energia por quadro.}\label{fig:onda}\end{subfigure}
+\caption{Validação no sinal sintético.}
+\end{figure}
+
+\textbf{Antes $\times$ depois.} (a) \emph{Janela}: com janela retangular, 2,21\,\% da energia do espectro fica
+fora de $\pm3$ bins dos dois picos; com Hann, 0,0024\,\% -- redução de cerca de 30\,dB no vazamento, sem
+alterar o acerto no sinal limpo. (b) \emph{Ruído}: somando ruído branco (semente fixa, 10 realizações), a
+FFT com os cortes do gabarito mantém 100\,\% até \SI{-10}{dB} de SNR, enquanto o pipeline completo cai
+para 39\,\% em \SI{5}{dB} e 0\,\% em \SI{0}{dB}: o elo fraco é a segmentação por energia. (c)
+\emph{Sintético $\times$ real}: na gravação, o acerto foi \acertoReal{} e o erro médio \erroReal{} Hz.
+
+\section{Conclusões e limitações}
+A FFT de 1024 pontos com janela de Hann identifica as teclas pelo par de frequências com erro limitado pela
+resolução ($\Delta f/2\approx\SI{3,9}{Hz}$), atingindo as metas no sintético; a mesma cadeia é aplicada à
+gravação real. Limitações: \textbf{(1) resolução $\times$ duração} -- $N=1024$ exige tons de pelo menos
+\SI{128}{ms}; a norma aceita tons a partir de $\approx\SI{40}{ms}$ \cite{q24}, o que exigiria $N=256$ e
+$\Delta f=\SI{31,25}{Hz}$, maior que a tolerância. \textbf{(2) Limiar fixo de energia} -- depende do silêncio
+inicial e falha com ruído variável ou SNR baixa (curva de ruído acima). \textbf{(3) Decisão só pelo maior
+pico} -- não verifica \emph{twist} nem a tolerância de $\pm1{,}5\,\%$ da norma; harmônicos do alto-falante
+(ex.: $2\cdot697=\SI{1394}{Hz}$ cai na faixa das colunas) e voz nas mesmas faixas poderiam gerar falsos
+positivos. O algoritmo de Goertzel, que calcula só os 7 bins de interesse, seria a alternativa mais
+eficiente.
+
+\begin{thebibliography}{9}\small
+\bibitem{oppenheim} A. V. Oppenheim, R. W. Schafer. \emph{Discrete-Time Signal Processing}, 3.\,ed. Pearson, 2010.
+\bibitem{harris} F. J. Harris. On the use of windows for harmonic analysis with the discrete Fourier transform. \emph{Proc. IEEE}, 66(1):51--83, 1978.
+\bibitem{q23} ITU-T. Recommendation Q.23: \emph{Technical features of push-button telephone sets}, 1988.
+\bibitem{q24} ITU-T. Recommendation Q.24: \emph{Multifrequency push-button signal reception}, 1988.
+\bibitem{scipy} P. Virtanen et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. \emph{Nature Methods}, 17:261--272, 2020.
+\end{thebibliography}
+
+\newpage
+\appendix
+\section*{Anexo -- Cálculo à mão}
+$f_s=\SI{8000}{Hz}$, $N=1024$: $\Delta f=f_s/N=\SI{7,8125}{Hz}$; o bloco dura $N/f_s=\SI{0,128}{s}$ e cabe no
+centro do tom de \SI{0,4}{s} (3200 amostras, sobram 2176). O bin é o inteiro mais próximo de $k=fN/f_s$ e a
+frequência lida é o centro do bin, $\hat f=\text{bin}\cdot\Delta f$.
+
+\begin{center}\small
+\begin{tabular}{rrrrr}
+\toprule
+$f$ (Hz) & $k=fN/f_s$ & bin & centro (Hz) & erro (Hz) \\
+\midrule
+697 & 89,22 & 89 & 695,3 & 1,7 \\
+770 & 98,56 & 99 & 773,4 & 3,4 \\
+852 & 109,06 & 109 & 851,6 & 0,4 \\
+941 & 120,45 & 120 & 937,5 & 3,5 \\
+1209 & 154,75 & 155 & 1210,9 & 1,9 \\
+1336 & 171,01 & 171 & 1335,9 & 0,1 \\
+1477 & 189,06 & 189 & 1476,6 & 0,4 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Exemplo (tecla 5): $k_1=770\cdot1024/8000=98{,}56\Rightarrow$ bin 99, $\hat f_1=99\cdot7{,}8125=\SI{773,4}{Hz}$;
+$k_2=1336\cdot1024/8000=171{,}01\Rightarrow$ bin 171, $\hat f_2=\SI{1335,9}{Hz}$. Erro médio da tecla:
+$(3{,}4+0{,}1)/2\approx\SI{1,75}{Hz}$ -- exatamente o valor obtido no notebook. A frequência vizinha mais
+próxima está a $770-697=\SI{73}{Hz}$, logo a tolerância de $\pm\SI{20}{Hz}$ não troca a tecla e ainda cobre o
+pior centro de bin (\SI{3,5}{Hz}). Todos os valores desta tabela são conferidos com \texttt{assert} no
+notebook (seção 3).
+
+\end{document}

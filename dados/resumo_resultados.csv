@@ -1,0 +1,4 @@
+sinal,decodificada,acerto,acerto (%),erro médio (Hz),meta
+12 teclas isoladas (sintético),123456789*0#,12/12,100.0,1.5390625,"12/12, erro < 5 Hz"
+sequência 159*06# (sintético),159*06#,7/7,100.0,1.7723214285714286,"7/7, erro < 5 Hz"
+sequência 159*06# (gravação real),—,—,,,>= 6/7
