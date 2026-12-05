@@ -656,7 +656,7 @@ display(resumo)
 assert res_iso["corretas"] == 12 and res_iso["erro_hz"] < 5, "meta das teclas isoladas não atingida"
 assert res_seq["corretas"] == 7 and res_seq["total"] == 7 and res_seq["erro_hz"] < 5, "meta da sequência sintética não atingida"
 if res_real is not None:
-    print("Meta da gravação real (>= 6/7):", "atingida" if res_real["corretas"] >= 6 and res_real["total"] == 7 else "NÃO atingida")
+    print("Meta da gravação real (>= 6/7):", "atingida" if res_real["acerto"] >= 6 / 7 else "NÃO atingida")
 """)
 
 # ---------------------------------------------------------------------------

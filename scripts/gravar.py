@@ -17,6 +17,7 @@ from scipy.io import wavfile
 from scipy.signal import resample_poly
 
 FS_ALVO = 8000
+DESCARTE_INI = 0.5
 RAIZ = Path(__file__).resolve().parent.parent
 
 
@@ -45,11 +46,15 @@ def gravar(duracao, fs):
     for i in (3, 2, 1):
         print(f"  começando em {i}...")
         time.sleep(1)
+    # O microfone gera um estalo ao ligar; os primeiros DESCARTE_INI s são gravados e jogados fora,
+    # senão o estalo cai no silêncio inicial e infla o limiar de energia.
+    n_desc = int(DESCARTE_INI * fs)
+    y = sd.rec(int(duracao * fs) + n_desc, samplerate=fs, channels=1, dtype="float32")
+    time.sleep(DESCARTE_INI)
     print(f"GRAVANDO ({duracao} s) — silêncio por 1 s antes da primeira tecla!")
-    y = sd.rec(int(duracao * fs), samplerate=fs, channels=1, dtype="float32")
     sd.wait()
     print("Fim da gravação.")
-    return fs, y[:, 0].astype(float)
+    return fs, y[n_desc:, 0].astype(float)
 
 
 def main():
@@ -58,12 +63,17 @@ def main():
     ap.add_argument("--duracao", type=float, default=10.0, help="duração da gravação em segundos")
     ap.add_argument("--taxa", type=int, default=None, help="taxa de gravação (padrão: a do microfone)")
     ap.add_argument("--saida", default=str(RAIZ / "dados"), help="pasta de saída")
+    ap.add_argument("--cortar-inicio", type=float, default=0.0,
+                    help="segundos a remover do início de um WAV importado (ex.: estalo do microfone)")
     args = ap.parse_args()
 
     saida = Path(args.saida)
     saida.mkdir(parents=True, exist_ok=True)
 
     fs, y = ler_wav(args.entrada) if args.entrada else gravar(args.duracao, args.taxa)
+    if args.cortar_inicio > 0:
+        y = y[int(args.cortar_inicio * fs):]
+        print(f"Removidos os primeiros {args.cortar_inicio} s.")
 
     pico = np.abs(y).max()
     frac_clip = np.mean(np.abs(y) >= 0.999)
