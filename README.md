@@ -24,8 +24,9 @@ Disciplina: Processamento Digital de Sinais — UFMA.
 5. [Como executar](#5-como-executar)
 6. [Como gravar o sinal real (passo a passo)](#6-como-gravar-o-sinal-real-passo-a-passo)
 7. [Papel de cada integrante e o que cada um precisa fazer](#7-papel-de-cada-integrante-e-o-que-cada-um-precisa-fazer)
-8. [Entregáveis e prazos](#8-entregáveis-e-prazos)
-9. [Observações técnicas](#9-observações-técnicas)
+8. [Ordem de execução (quem faz o quê, e quando)](#8-ordem-de-execução-quem-faz-o-quê-e-quando)
+9. [Entregáveis e prazos](#9-entregáveis-e-prazos)
+10. [Observações técnicas](#10-observações-técnicas)
 
 ---
 
@@ -279,7 +280,135 @@ Divisão definida no briefing da equipe:
 
 ---
 
-## 8. Entregáveis e prazos
+## 8. Ordem de execução (quem faz o quê, e quando)
+
+**A ordem importa.** Quase tudo o que falta depende da **gravação real do João**. As revisões do Luis
+Eduardo e do Luis Guilherme não dependem de ninguém e podem começar já, em paralelo.
+
+```mermaid
+flowchart TD
+    J0["Todos: aceitar o convite de colaborador"] --> J1["João: gravar, gerar gabarito, subir dados"]
+    LE["Luis Eduardo: revisar gerador e slide Sinais"]
+    LG["Luis Guilherme: revisar FFT e cálculo à mão"]
+    J1 --> W["Wanderson: reexecutar notebook e validar segmentação no real"]
+    W --> LG2["Luis Guilherme: conferir bins no real"]
+    W --> Y["Yasmin: preencher macros e compilar PDFs"]
+    LG2 --> Y
+    LE --> T["Todos: revisão final e ensaio"]
+    LG --> T
+    Y --> T
+```
+
+### Regras para não dar conflito no git
+
+* **Sempre `git pull` antes de começar** e `git push` logo depois de terminar.
+* **Só uma pessoa edita o notebook (`.ipynb`) por vez** — conflito em notebook é muito difícil de resolver.
+  Na etapa 2, só o Wanderson mexe nele.
+* Os `.tex` ficam com a Yasmin na etapa 3; quem quiser sugerir texto manda no grupo para ela.
+* Quem só vai revisar usa o Colab (não precisa clonar nem dar push).
+
+### Etapa 0 — todos (5 min)
+
+Aceitar o convite de colaborador (chega por e-mail, ou em
+<https://github.com/JoaoLago10/P3_Equipe6_DiscadorDTMF/invitations>, logado na própria conta). Sem aceitar,
+não é possível dar `push`. O convite expira em 7 dias.
+
+### Etapa 1 — em paralelo (ninguém depende de ninguém)
+
+**João Guilherme — gravação (tarefa crítica: comece primeiro)**
+
+1. Seguir a [seção 6](#6-como-gravar-o-sinal-real-passo-a-passo): `python scripts/gravar.py --duracao 10`,
+   regravar se clipar, `python scripts/rotular.py` (precisa achar **7 trechos**), conferir o `rotulos.csv`
+   no Audacity em "amostras".
+2. Subir os 3 arquivos (`real_original.wav`, `real_8k.wav`, `rotulos.csv`) com `git add/commit/push`.
+3. Avisar no grupo e **anotar para a Yasmin**: celular usado, distância do microfone, se gravou pelo script
+   ou pelo Audacity.
+
+**Luis Eduardo — revisar o gerador**
+
+1. Abrir o notebook no [Colab](https://colab.research.google.com/github/JoaoLago10/P3_Equipe6_DiscadorDTMF/blob/main/P3_Equipe6_DiscadorDTMF.ipynb)
+   e *Executar tudo*.
+2. Ler a seção 4 (`gerar_dtmf`), ouvir os áudios e se preparar para explicar no slide "Sinais": a fórmula de
+   `x[n]`, as durações (3200 amostras de tom, 1600 de pausa) e o formato do CSV de gabarito.
+3. Não editar o notebook; erros encontrados → avisar no grupo.
+
+**Luis Guilherme — revisar FFT e cálculo à mão**
+
+1. No Colab, ler as seções 3 e 5; conferir que os bins (89, 99, 109, 120, 155, 171, 189) batem com o anexo
+   do relatório.
+2. Preparar a explicação dos slides "Teoria" e "Cálculo à mão": Δf = 7,8125 Hz, k = fN/fs e por que
+   ±20 Hz é seguro (vizinha mais próxima a 73 Hz).
+
+### Etapa 2 — Wanderson (depois do push do João)
+
+1. `git pull` (ou clonar, [seção 5.2](#52-localmente)).
+2. Reexecutar e salvar as saídas:
+   ```bash
+   source .venv/bin/activate
+   jupyter nbconvert --to notebook --execute --inplace P3_Equipe6_DiscadorDTMF.ipynb
+   ```
+3. Conferir na seção 9 do notebook: **7 trechos** encontrados, cortes de `figuras/onda_real.png` alinhados
+   com o gabarito, meta ≥ 6/7 atingida.
+4. Se não achar 7 trechos, descobrir a causa (barulho no primeiro 0,5 s, tom com menos de 150 ms, eco que
+   emenda dois tons) e **pedir nova tomada ao João** — não alterar os parâmetros do briefing.
+5. Subir o resultado:
+   ```bash
+   git add P3_Equipe6_DiscadorDTMF.ipynb figuras/ dados/
+   git commit -m "Executa notebook com a gravação real"
+   git push
+   ```
+6. Passar para a Yasmin e o Luis Guilherme: **taxa original, pico (dBFS), string decodificada, acerto e erro médio**
+   (saída da seção 9 e tabela de resumo da seção 10.3 do notebook).
+
+### Etapa 3 — depois do Wanderson
+
+**Luis Guilherme — conferir os bins no real (15 min)**
+
+1. `git pull`; ver a tabela da seção 9 e `figuras/fft_tecla5_real.png`.
+2. Comparar os bins do real com os do sintético (é normal cair ±1 bin: o celular não gera exatamente a
+   frequência nominal).
+3. Escrever 2–3 frases sobre a diferença e mandar para a Yasmin.
+
+**Yasmin — relatório e slides**
+
+1. `git pull`.
+2. Preencher as macros do relatório e dos slides ([seções 3.3 e 3.4](#33-macros-no-relatório-relatoriop3_equipe6_discadordtmftex-topo-do-arquivo)).
+   Exemplo (use os números reais do Wanderson):
+   ```latex
+   \newcommand{\taxaReal}{48000}
+   \newcommand{\picoReal}{-5,0}
+   \newcommand{\stringReal}{\texttt{159*06\#}}
+   \newcommand{\acertoReal}{7/7}
+   \newcommand{\erroReal}{4,85}
+   ```
+3. Nos slides, descomentar as duas linhas `\includegraphics` do slide "sintético × real".
+4. Ajustar o parágrafo "Sinais" do relatório com as anotações do João e o item "Antes × depois (c)" com as
+   frases do Luis Guilherme.
+5. Compilar no [Overleaf](https://www.overleaf.com) (pdfLaTeX, enviando o `.tex` + a pasta `figuras/`);
+   relatório com no máximo 2 páginas de texto + anexo; baixar como `P3_Equipe6_DiscadorDTMF.pdf` e
+   `P3_Equipe6_DiscadorDTMF_slides.pdf`.
+6. Subir os `.tex` atualizados (`git add/commit/push`).
+
+### Etapa 4 — todos (final)
+
+1. Rodar o notebook no Colab do início ao fim, sem erros.
+2. Conferir nome completo e matrícula na 1ª célula do notebook, na 1ª página do relatório e no slide de título.
+3. Ensaiar a apresentação seguindo o roteiro:
+
+   | Parte do roteiro | Quem apresenta |
+   |---|---|
+   | Problema e sinais | João Guilherme e Luis Eduardo |
+   | Teoria da técnica e cálculo à mão | Luis Guilherme |
+   | Implementação (pipeline e segmentação) | Wanderson |
+   | Resultados e validação com métrica; limitações e conclusão | Yasmin |
+
+4. Entregar: link do Colab (ou o `.ipynb`) + os dois PDFs.
+
+> Se a gravação atrasar, todos ficam travados a partir da etapa 2.
+
+---
+
+## 9. Entregáveis e prazos
 
 Nome dos arquivos: **`P3_Equipe6_DiscadorDTMF`**.
 
@@ -305,7 +434,7 @@ Cronograma do briefing: 29/11 gerador e FFT ✅ · 01/12 gravação e gabarito �
 
 ---
 
-## 9. Observações técnicas
+## 10. Observações técnicas
 
 * **Silêncio exatamente nulo no sintético:** 4 × 0 = 0 tornaria qualquer quadro "tom"; por isso o limiar
   tem um piso de 10⁻⁶ (−60 dB) do quadro mais forte. No real o termo 4 × silêncio domina.
