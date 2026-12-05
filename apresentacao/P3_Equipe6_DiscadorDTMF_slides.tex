@@ -12,11 +12,12 @@
 \graphicspath{{../figuras/}{figuras/}}
 
 % ---------------------------------------------------------------------------
-% Resultados da gravação real: substitua após executar o notebook (seção 9).
-\newcommand{\taxaReal}{\textbf{[a preencher]}}
-\newcommand{\stringReal}{\textbf{[a preencher]}}
-\newcommand{\acertoReal}{\textbf{[a preencher]}}
-\newcommand{\erroReal}{\textbf{[a preencher]}}
+% Resultados da gravação real (notebook, seção 9). Guia completo de montagem
+% e tempo de fala: README.md, seção "Guia da apresentação (Yasmin)".
+\newcommand{\taxaReal}{48000}
+\newcommand{\stringReal}{\texttt{159*06\#?}}
+\newcommand{\acertoReal}{7/8}
+\newcommand{\erroReal}{1,77}
 % ---------------------------------------------------------------------------
 
 \title{Discador de Tons Telefônicos (DTMF)}
@@ -233,14 +234,12 @@ Ruído branco, semente fixa, 10 realizações:
 
 \begin{frame}{Antes $\times$ depois (3): sintético $\times$ real}
 \centering
-% Após gravar, o notebook gera figuras/onda_real.png e figuras/fft_tecla5_real.png.
-% Descomente as linhas abaixo quando existirem:
-% \includegraphics[width=0.49\textwidth]{onda_real.png}\hfill
-% \includegraphics[width=0.49\textwidth]{fft_tecla5_real.png}
-\begin{itemize}
-  \item Real: decodificado \stringReal{}, acerto \acertoReal, erro médio \erroReal{} Hz
+\includegraphics[width=0.49\textwidth]{onda_real.png}\hfill
+\includegraphics[width=0.49\textwidth]{fft_tecla5_real.png}
+\begin{itemize}\small
+  \item Real: \stringReal{}, acerto \acertoReal{}, erro médio \erroReal{} Hz (mesmos bins do sintético)
   \item Sintético: 7/7, erro médio 1,77 Hz
-  \item Diferenças esperadas: ruído de fundo, eco, harmônicos do alto-falante, frequências do celular fora do nominal
+  \item Diferença: a segmentação aceitou uma pancada grave ($\approx$ 62 Hz) como tecla extra
 \end{itemize}
 \end{frame}
 

@@ -48,7 +48,34 @@ como erro) e erro médio $|f_{bin} - f|$ das duas senoides nas teclas certas.
 no sintético.
 
 > O notebook é executável do início ao fim (*Ambiente de execução → Executar tudo*). Os sinais sintéticos
-> são gerados aqui; o sinal real é baixado por link (seção 8). A semente aleatória é fixa.
+> são gerados aqui; o sinal real é baixado por link do repositório da equipe (seção 9). A semente aleatória é fixa.
+
+**Resultados obtidos**
+
+| Sinal | Decodificado | Acerto | Meta | Erro médio |
+|---|---|---|---|---|
+| 12 teclas isoladas (sintético) | `123456789*0#` | 12/12 | 12/12 | 1,54 Hz |
+| Sequência `159*06#` (sintético) | `159*06#` | 7/7 | 7/7 | 1,77 Hz |
+| Sequência `159*06#` (gravação real) | `159*06#?` | 7/8 (87,5 %) | ≥ 6/7 (85,7 %) | 1,77 Hz |
+
+Repositório: <https://github.com/JoaoLago10/P3_Equipe6_DiscadorDTMF>
+""")
+
+md(r"""
+## Sumário
+
+1. Configuração (bibliotecas, semente, parâmetros do briefing)
+2. Teoria (DTMF, DFT/FFT, resolução, janela de Hann, segmentação)
+3. Cálculo à mão ($\Delta f$, bins das 7 frequências, conferidos com `assert`)
+4. Sinal sintético de controle (`gerar_dtmf`)
+5. FFT nas duas faixas (`espectro`, `decodificar_tom`) e validação nas 12 teclas isoladas
+6. Segmentação pela energia (`segmentar`)
+7. Métricas (`avaliar`)
+8. Sequência sintética: pipeline completo
+9. Sinal real: obtenção, reamostragem, decodificação e comparação com o sintético
+10. Comparação antes × depois (janela retangular × Hann; limpo × ruidoso; sintético × real)
+11. Limitações
+12. Conclusão e referências
 """)
 
 # ---------------------------------------------------------------------------
@@ -451,15 +478,19 @@ plot_onda_cortes(x_seq, det_seq, E_seq, lim_seq, gab_seq,
 md(r"""
 ## 9. Sinal real (gravação da equipe)
 
-**Como foi obtido.** A sequência `159*06#` foi tocada no teclado de discagem de um celular (sem fazer a
-chamada) e gravada pelo microfone de um computador no Audacity, em WAV PCM 16 bits mono, na taxa nativa do
-microfone (44,1 ou 48 kHz): 0,5 s+ de silêncio inicial, tons de ~0,4 s e pausas de ~0,2 s. Se a onda clipar,
-a tomada é refeita. O gabarito `rotulos.csv` (`tecla, inicio, fim`, em amostras a 8000 Hz) foi marcado à mão
-sobre a forma de onda.
+**Como foi obtido (05/12).** A sequência `159*06#` foi tocada no teclado de discagem de um celular em
+**modo avião** e **Não perturbe**, campo de discagem vazio (sem fazer a chamada). O celular foi **segurado
+na mão, no ar**, a ~15 cm do microfone embutido de um MacBook Air (volume de entrada do macOS em 100 %),
+e a gravação foi feita pelo script `scripts/gravar.py` (WAV PCM 16 bits, mono, **48000 Hz**). Várias
+tomadas foram necessárias: pancadas do dedo pela mesa (resolvido segurando o celular no ar), ganho baixo
+do microfone, um som do próprio celular no meio de uma tomada e o **estalo do microfone ao ligar**, que
+inflava o limiar de energia. A tomada final teve os primeiros 0,5 s descartados (`--cortar-inicio 0.5`),
+pico de −23,3 dBFS e **0 % de amostras clipadas**. O gabarito `rotulos.csv` (`tecla, inicio, fim`, em
+amostras a 8000 Hz) foi proposto pela segmentação e **conferido à mão** (figura `figuras/rotulos_conferencia.png`).
 
-**Reamostragem.** Como o microfone não grava em 8 kHz, o sinal é reamostrado com `resample_poly`
-(48000→8000 = fator 1/6; 44100→8000 = 80/441), que aplica um filtro passa-baixas FIR anti-aliasing antes da
-decimação. Todas as frequências DTMF (< 1,5 kHz) ficam bem abaixo da nova frequência de Nyquist (4 kHz).
+**Reamostragem.** O microfone não grava em 8 kHz, então o sinal é reamostrado com `resample_poly`
+(48000→8000 = fator 1/6), que aplica um filtro passa-baixas FIR anti-aliasing antes da decimação. Todas as
+frequências DTMF (< 1,5 kHz) ficam bem abaixo da nova frequência de Nyquist (4 kHz).
 
 Os arquivos são baixados do repositório da equipe no GitHub (links *raw* abaixo). Se já existirem na pasta
 `dados/`, são usados diretamente. Sem eles, esta seção apenas avisa e o notebook continua.
@@ -670,11 +701,16 @@ md(r"""
    mais barato.
 2. **Limiar fixo de energia.** O limiar é relativo ao silêncio inicial: se o ruído muda durante a gravação
    (fala, cliques, eco), ou se a SNR é baixa, a segmentação erra antes da FFT — a curva da seção 10.2 mostra
-   o pipeline caindo em SNR mais alta que a FFT sozinha. Também falha se não houver silêncio no início.
-3. **Decisão só pelo maior pico.** Não há verificação de *twist* (diferença de nível entre linha e coluna),
-   de relação pico/segundo pico, nem da tolerância de ±1,5% da norma; harmônicos e distorção do alto-falante
-   do celular (ex.: $2\cdot697 = 1394$ Hz na faixa das colunas) poderiam, em casos extremos, superar o tom
-   verdadeiro. Uma voz cantando nas mesmas faixas também seria aceita como tecla.
+   o pipeline caindo em SNR mais alta que a FFT sozinha. Também falha se não houver silêncio no início
+   **(exemplo real):** o estalo do microfone ao ligar, nos primeiros milissegundos, elevou o limiar acima
+   dos tons e a segmentação encontrou 0 trechos numa tomada intermediária; a solução foi descartar os
+   primeiros 0,5 s da gravação.
+3. **Decisão só pelo maior pico / ausência de rejeição.** Não há verificação de *twist*, de relação
+   pico/segundo pico, nem da tolerância de ±1,5 % da norma. **Exemplo real nesta gravação:** uma pancada
+   grave (~62 Hz) de 160 ms, 3 s depois do `#`, passou no teste de energia e duração e virou tecla `?`
+   extra (`159*06#?`, 7/8). Um filtro passa-altas em ~500 Hz, ou exigir que o pico da faixa DTMF seja
+   válido, eliminaria esse erro. Harmônicos do alto-falante (ex.: $2\cdot697 = 1394$ Hz na faixa das
+   colunas) e voz nas mesmas faixas também poderiam gerar falsos positivos.
 4. **Erro de quantização da frequência.** A frequência lida é o centro do bin (erro até $\Delta f/2 \approx 3{,}9$ Hz).
    Interpolação parabólica entre bins reduziria esse erro, mas não é necessária para a tolerância usada.
 """)
@@ -684,9 +720,14 @@ md(r"""
 
 A FFT de 1024 pontos com janela de Hann identifica corretamente as 12 teclas isoladas e a sequência
 sintética `159*06#`, com o bin observado igual ao previsto no cálculo à mão e erro médio de frequência
-abaixo de 5 Hz (limitado pela resolução de 7,8 Hz). A janela de Hann reduz fortemente o vazamento espectral
-em relação à retangular. Com ruído, o elo mais fraco é a segmentação por energia, não a FFT. Na gravação
-real, a mesma métrica é aplicada sobre o gabarito marcado à mão (tabela de resumo acima).
+abaixo de 5 Hz (limitado pela resolução de 7,8 Hz). A janela de Hann reduz o vazamento espectral em
+~30 dB em relação à retangular. Com ruído, o elo mais fraco é a segmentação por energia, não a FFT.
+
+Na gravação real, os **bins observados foram idênticos aos do sintético** e o erro médio também
+(1,77 Hz): o celular gera as frequências muito próximas das nominais. A diferença ficou na segmentação,
+que aceitou uma pancada grave como tecla extra (`159*06#?`, **7/8 = 87,5 %**, meta ≥ 6/7 atingida). A
+equipe manteve essa tomada de propósito, porque o resultado é honesto e ilustra a limitação do limiar de
+energia.
 
 **Referências**
 

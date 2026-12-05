@@ -19,13 +19,13 @@ Disciplina: Processamento Digital de Sinais — UFMA.
 
 1. [O que o projeto faz](#1-o-que-o-projeto-faz)
 2. [Estado atual: o que já foi feito](#2-estado-atual-o-que-já-foi-feito)
-3. [O que ainda falta: campos a preencher com dados reais](#3-o-que-ainda-falta-campos-a-preencher-com-dados-reais)
+3. [O que ainda falta](#3-o-que-ainda-falta)
 4. [Estrutura do repositório](#4-estrutura-do-repositório)
 5. [Como executar](#5-como-executar)
 6. [Como gravar o sinal real (passo a passo)](#6-como-gravar-o-sinal-real-passo-a-passo)
-7. [Papel de cada integrante e o que cada um precisa fazer](#7-papel-de-cada-integrante-e-o-que-cada-um-precisa-fazer)
-8. [Ordem de execução (quem faz o quê, e quando)](#8-ordem-de-execução-quem-faz-o-quê-e-quando)
-9. [Entregáveis e prazos](#9-entregáveis-e-prazos)
+7. [Papel de cada integrante](#7-papel-de-cada-integrante-e-o-que-cada-um-precisa-fazer)
+8. [Guia da apresentação (Yasmin) — 15 a 20 min](#8-guia-da-apresentação-yasmin--15-a-20-min)
+9. [Entregáveis e checklist](#9-entregáveis-e-checklist)
 10. [Observações técnicas](#10-observações-técnicas)
 
 ---
@@ -74,9 +74,9 @@ médio |f_bin − f| das duas senoides nas teclas certas.
 | Leitura do WAV real por link, checagem de clipagem, reamostragem, avaliação e figuras do real | ✅ pronto e validado com a gravação real | notebook, seção 9 |
 | Scripts para gravar/reamostrar e propor o gabarito | ✅ prontos (com descarte do estalo inicial do microfone) | `scripts/gravar.py`, `scripts/rotular.py` |
 | **Gravação real `159*06#` + `rotulos.csv` conferido à mão** | ✅ **feito em 05/12 (João Guilherme)** — ver [2.1](#21-gravação-real-o-que-foi-feito-joão-guilherme) | `dados/real_original.wav`, `dados/real_8k.wav`, `dados/rotulos.csv` |
-| Notebook executado **com** a gravação real (saídas salvas no `.ipynb` e figuras do real) | ⏳ **próximo passo: Wanderson** | `P3_Equipe6_DiscadorDTMF.ipynb`, `figuras/onda_real.png`, `figuras/fft_tecla5_real.png` |
-| Relatório (LaTeX, 2 páginas + anexo) | ✅ escrito; ⏳ macros do real a preencher (valores já conhecidos, ver 3.3) | `relatorio/` |
-| Apresentação (LaTeX Beamer, tema Metropolis) | ✅ escrita; ⏳ macros e figuras do real a preencher | `apresentacao/` |
+| Notebook executado **com** a gravação real (saídas salvas + figuras do real) | ✅ pronto | `P3_Equipe6_DiscadorDTMF.ipynb`, `figuras/onda_real.png`, `figuras/fft_tecla5_real.png` |
+| Relatório (LaTeX, 2 páginas + anexo) | ✅ macros e textos do real preenchidos — **compilar no Overleaf** | `relatorio/P3_Equipe6_DiscadorDTMF.tex` |
+| Apresentação (LaTeX Beamer, rascunho) | ⏳ **tarefa da Yasmin** — rascunho + guia detalhado na [seção 8](#8-guia-da-apresentação-yasmin--15-a-20-min) | `apresentacao/` |
 
 **Resultados já obtidos (sintético):**
 
@@ -150,89 +150,24 @@ alto para tons de alto-falante de celular.
 
 ---
 
-## 3. O que ainda falta: campos a preencher com dados reais
+## 3. O que ainda falta
 
-### 3.1 Arquivos da gravação (prontos)
+Quase tudo técnico está pronto. Resta:
 
-| Arquivo | Conteúdo | Status |
+| Item | Quem | O que fazer |
 |---|---|---|
-| `dados/real_original.wav` | gravação de `159*06#`, WAV PCM 16 bits, mono, 48000 Hz, 13,5 s, sem clipagem | ✅ no repositório |
-| `dados/real_8k.wav` | a mesma gravação reamostrada para 8000 Hz | ✅ no repositório |
-| `dados/rotulos.csv` | gabarito `tecla,inicio,fim` (7 teclas) em amostras a 8000 Hz, conferido à mão | ✅ no repositório |
+| **Apresentação (15–20 min)** | **Yasmin** | Seguir o [guia da seção 8](#8-guia-da-apresentação-yasmin--15-a-20-min). Há um rascunho Beamer em `apresentacao/P3_Equipe6_DiscadorDTMF_slides.tex` (macros e figuras do real já preenchidas). |
+| **PDF do relatório** | qualquer um | Compilar `relatorio/P3_Equipe6_DiscadorDTMF.tex` no Overleaf (enviar o `.tex` + pasta `figuras/`), pdfLaTeX. Texto ≤ 2 páginas + anexo. |
+| **Ensaio e entrega** | todos | Rodar o notebook no Colab uma vez; ensaiar com o roteiro da seção 8; entregar link do Colab + PDFs. |
 
-**Não regravar nem alterar esses arquivos** — todos os números abaixo dependem deles.
-
-### 3.2 Notebook: falta executar com a gravação
-
-Os links da seção 9 já apontam para os arquivos acima (e respondem):
-
-```python
-REPO_RAW = "https://raw.githubusercontent.com/JoaoLago10/P3_Equipe6_DiscadorDTMF/main/dados"
-URL_WAV_REAL = f"{REPO_RAW}/real_original.wav"
-URL_ROTULOS = f"{REPO_RAW}/rotulos.csv"
-```
-
-O `.ipynb` que está no repositório ainda tem as **saídas antigas** (sem o real). Falta **reexecutá-lo inteiro e
-salvar** (etapa 2, Wanderson), o que também gera `figuras/onda_real.png` e `figuras/fft_tecla5_real.png`.
-
-Textos (markdown) do notebook que precisam refletir a [seção 2.1](#21-gravação-real-o-que-foi-feito-joão-guilherme):
-
-* **Seção 9, "Como foi obtido"**: hoje diz que a gravação foi feita no Audacity com o celular parado. O correto
-  é: celular em modo avião, segurado na mão a ~15 cm do MacBook Air, gravado pelo `scripts/gravar.py` a 48 kHz,
-  0,5 s iniciais descartados (estalo do microfone), gabarito conferido à mão.
-* **Seção 12, Conclusão**: incluir o resultado real (`159*06#?`, 7/8, erro 1,77 Hz, mesmos bins do sintético)
-  e a tecla extra.
-* **Seção 11, Limitações**: citar a pancada de 62 Hz detectada como tecla extra como exemplo real da
-  limitação 2/3 (um filtro passa-altas em ~500 Hz, ou exigir pico DTMF válido para aceitar o trecho,
-  eliminaria esse erro).
-
-### 3.3 Macros no relatório (`relatorio/P3_Equipe6_DiscadorDTMF.tex`, topo do arquivo)
-
-Os valores **já são conhecidos** (validação feita com a gravação final; o Wanderson só confirma na etapa 2):
-
-| Macro | Valor a colocar | Onde aparece no notebook |
-|---|---|---|
-| `\taxaReal` | `48000` | seção 9: "Gravação: 48000 Hz" |
-| `\picoReal` | `-23,3` | seção 9: "Pico = 0.068 (-23.3 dBFS)" |
-| `\stringReal` | `\texttt{159*06\#?}` | seção 9 / tabela de resumo (10.3) |
-| `\acertoReal` | `7/8` | tabela de resumo (10.3) |
-| `\erroReal` | `1,77` | tabela de resumo (10.3) |
-
-```latex
-\newcommand{\taxaReal}{48000}
-\newcommand{\picoReal}{-23,3}
-\newcommand{\stringReal}{\texttt{159*06\#?}}
-\newcommand{\acertoReal}{7/8}
-\newcommand{\erroReal}{1,77}
-```
-
-Atenção: no LaTeX `#` vira `\#` e o separador decimal é vírgula.
-
-### 3.4 Macros e figuras na apresentação (`apresentacao/P3_Equipe6_DiscadorDTMF_slides.tex`)
-
-* Mesmas macros, com os mesmos valores: `\taxaReal`, `\stringReal`, `\acertoReal`, `\erroReal` (os slides não usam `\picoReal`).
-* No slide **"Antes × depois (3): sintético × real"**, descomentar as duas linhas
-  `\includegraphics{onda_real.png}` e `\includegraphics{fft_tecla5_real.png}` — **só depois** que o Wanderson
-  subir essas figuras.
-
-### 3.5 Textos do relatório e dos slides que devem ser revistos
-
-* **Relatório, parágrafo "Sinais"**: trocar "gravada pelo microfone de um computador" por algo como
-  "tocada no teclado de um celular em modo avião, segurado a ~15 cm do microfone de um MacBook Air, gravada a
-  48 kHz pelo script `gravar.py` (0,5 s iniciais descartados por causa do estalo do microfone ao ligar)".
-* **Relatório, "Antes × depois (c)"**: o real teve **o mesmo erro médio do sintético (1,77 Hz) e os mesmos
-  bins** — o celular gera as frequências muito próximas das nominais; a diferença está na **segmentação**,
-  que aceitou uma pancada grave como tecla extra (7/8).
-* **Relatório, "Conclusões e limitações"**: usar a tecla extra como exemplo concreto da limitação (2) ou (3).
-* **Slides "Antes × depois (3)" e "Conclusão"**: mesmos pontos, em tópicos.
-* **Relatório**: a frase "Na gravação, o acerto foi ... e o erro médio ..." já usa as macros — conferir a concordância.
+**Já concluído e não deve ser alterado sem necessidade:** gravação (`dados/real_*`, `rotulos.csv`), notebook executado com saídas, figuras sintéticas e reais, relatório `.tex` com macros e textos do real.
 
 ---
 
 ## 4. Estrutura do repositório
 
 ```
-P3_Equipe6_DiscadorDTMF.ipynb        notebook principal (Colab), já executado com saídas
+P3_Equipe6_DiscadorDTMF.ipynb        notebook Colab (16 células de código + 18 de texto), executado com saídas
 dados/
   sintetico_isoladas.wav/.csv        12 teclas isoladas + gabarito
   sintetico_sequencia.wav/.csv       159*06# sintético + gabarito
@@ -240,10 +175,17 @@ dados/
   real_original.wav                  gravação real 159*06# (48 kHz, 0,5 s iniciais removidos)
   real_8k.wav                        gravação real reamostrada para 8000 Hz
   rotulos.csv                        gabarito da gravação real (7 teclas, conferido à mão)
-figuras/                             PNGs gerados pelo notebook (usados no LaTeX)
-  rotulos_conferencia.png            conferência do gabarito real (cada tom ampliado com início/fim)
-relatorio/P3_Equipe6_DiscadorDTMF.tex            relatório (pdfLaTeX)
-apresentacao/P3_Equipe6_DiscadorDTMF_slides.tex  slides (Beamer, Metropolis)
+figuras/
+  fft_tecla5.png                     FFT da tecla 5 (bins 99 e 171)
+  fft_tecla5_real.png                tecla 5: espectro real × sintético
+  onda_sintetico.png                 sequência sintética com cortes
+  onda_real.png                      sequência real com cortes (+ tecla ?)
+  espectro_12_teclas.png             grade das 12 teclas isoladas
+  janela_retangular_hann.png         comparação de vazamento
+  acerto_snr.png                     acerto × SNR
+  rotulos_conferencia.png            conferência do gabarito real
+relatorio/P3_Equipe6_DiscadorDTMF.tex            relatório pronto (compilar no Overleaf)
+apresentacao/P3_Equipe6_DiscadorDTMF_slides.tex  rascunho Beamer (Yasmin finaliza — ver seção 8)
 scripts/
   gravar.py                 grava/importa, checa clipagem, reamostra p/ 8000 Hz
   rotular.py                propõe rotulos.csv a partir da energia (conferir à mão!)
@@ -260,8 +202,8 @@ requirements.txt
 1. Abra direto: [abrir no Colab](https://colab.research.google.com/github/JoaoLago10/P3_Equipe6_DiscadorDTMF/blob/main/P3_Equipe6_DiscadorDTMF.ipynb)
    (ou *Arquivo → Abrir notebook → GitHub* → `JoaoLago10/P3_Equipe6_DiscadorDTMF`).
 2. *Ambiente de execução → Executar tudo*. As bibliotecas já vêm instaladas no Colab.
-3. A seção 9 baixa a gravação real deste repositório (`dados/real_original.wav` e `dados/rotulos.csv`);
-   enquanto eles não existirem, ela só avisa e o resto roda normalmente.
+3. A seção 9 baixa a gravação real deste repositório (`dados/real_original.wav` e `dados/rotulos.csv`).
+   O notebook já foi executado com as saídas salvas; *Executar tudo* deve reproduzir `159*06#?`, 7/8.
 
 ### 5.2 Localmente
 
@@ -370,206 +312,191 @@ git commit -m "Adiciona gravação real e gabarito"
 git push
 ```
 
-O notebook já aponta para esses arquivos (seção 3.2 deste README); depois do push, é só reexecutá-lo.
+O notebook já aponta para esses arquivos; depois do push, reexecute o notebook para atualizar as saídas.
 
 ---
 
 ## 7. Papel de cada integrante e o que cada um precisa fazer
 
-Divisão definida no briefing da equipe:
-
-| Integrante | Responsabilidade (briefing) | Já feito | O que ainda precisa fazer |
+| Integrante | Responsabilidade (briefing) | Status | O que ainda precisa fazer |
 |---|---|---|---|
-| **João Guilherme** | WAV da sequência, versão a 8000 Hz e `rotulos.csv` | ✅ **Concluído.** Scripts `gravar.py`/`rotular.py`; gravação real (7 tomadas, ver [2.1](#21-gravação-real-o-que-foi-feito-joão-guilherme)); `real_original.wav`, `real_8k.wav`, `rotulos.csv` conferido à mão e enviados; validação completa (7/8, meta atingida) | Apresentar "Problema e sinais" (com o Luis Eduardo), incluindo como a gravação foi feita e os problemas encontrados; tirar dúvidas da equipe sobre a gravação |
-| **Luis Eduardo** | `gerar_dtmf`, as 12 teclas isoladas, a sequência e o CSV | notebook seção 4; `dados/sintetico_*` | Revisar a seção 4 no Colab; preparar a explicação do gerador no slide "Sinais" |
-| **Luis Guilherme** | FFT nas duas faixas; nas 12 teclas, o bin observado fecha com a tabela | notebook seção 5 (+ `assert` dos bins); figura `espectro_12_teclas.png` | Revisar seções 3 e 5 / anexo; depois do Wanderson, conferir os bins do real (são **iguais** aos do sintético) e escrever 2–3 frases para a Yasmin |
-| **Wanderson** | Corte pela energia e a string dos dois áudios, com tolerância de 20 Hz | notebook seção 6 e 8; figura `onda_sintetico.png` | **Próximo da fila:** atualizar os textos do notebook (3.2), reexecutá-lo com a gravação, conferir o resultado esperado (8 trechos, `159*06#?`, 7/8) e subir notebook + figuras do real |
-| **Yasmin** | Acerto, erro em Hz, figura da onda com os cortes e FFT da tecla 5 com bins 99 e 171 | notebook seções 7, 10; figuras `fft_tecla5.png`, `janela_retangular_hann.png`, `acerto_snr.png`; tabela de resumo | Preencher macros (valores já na seção 3.3), revisar textos (3.5), descomentar figuras reais nos slides, compilar os PDFs no Overleaf |
-| **Todos** | Revisão e entrega (05/12) | — | Revisar textos (relatório ≤ 2 páginas de texto), ensaiar a apresentação seguindo o roteiro, conferir identificação (equipe, projeto, nomes, matrículas) nas primeiras páginas |
+| **João Guilherme** | WAV, 8000 Hz e `rotulos.csv` | ✅ Concluído (gravação + gabarito + validação) | Apresentar "Problema e sinais" (com Luis Eduardo); contar como a gravação foi feita ([2.1](#21-gravação-real-o-que-foi-feito-joão-guilherme)) |
+| **Luis Eduardo** | `gerar_dtmf`, isoladas, sequência e CSV | ✅ Código pronto | Revisar seção 4 no Colab; apresentar o gerador no slide "Sinais" |
+| **Luis Guilherme** | FFT nas duas faixas; bins = tabela | ✅ Código pronto; bins do real = sintético | Revisar seções 3 e 5; apresentar "Teoria" e "Cálculo à mão" |
+| **Wanderson** | Segmentação e string dos dois áudios | ✅ Notebook reexecutado com o real | Apresentar "Implementação" (pipeline + por que a pancada virou `?`) |
+| **Yasmin** | Métricas, figuras, relatório/slides | ✅ Relatório `.tex` pronto; ⏳ **slides** | **Finalizar a apresentação** ([seção 8](#8-guia-da-apresentação-yasmin--15-a-20-min)); compilar PDF no Overleaf; apresentar resultados/limitações |
+| **Todos** | Revisão e entrega | — | Rodar Colab uma vez; ensaiar; entregar |
 
 ---
 
-## 8. Ordem de execução (quem faz o quê, e quando)
+## 8. Guia da apresentação (Yasmin) — 15 a 20 min
 
-**A ordem importa.** A gravação real (etapa 1 do João) **já foi concluída**. O gargalo agora é o
-**Wanderson** (etapa 2): a Yasmin e o Luis Guilherme dependem das saídas e figuras que ele vai subir.
+**Objetivo.** Montar e apresentar slides de **15 a 20 minutos**, seguindo o roteiro exigido: problema e
+sinais; teoria; cálculo à mão; implementação; resultados e validação com métrica; limitações e conclusão.
 
-```mermaid
-flowchart TD
-    J0["Todos: aceitar o convite de colaborador"] --> J1["João: gravar, gabarito, subir dados (CONCLUÍDO)"]
-    LE["Luis Eduardo: revisar gerador e slide Sinais"]
-    LG["Luis Guilherme: revisar FFT e cálculo à mão"]
-    J1 --> W["Wanderson: textos do notebook, reexecutar, subir figuras do real (PRÓXIMO)"]
-    W --> LG2["Luis Guilherme: conferir bins no real"]
-    W --> Y["Yasmin: macros, textos, compilar PDFs"]
-    LG2 --> Y
-    LE --> T["Todos: revisão final e ensaio"]
-    LG --> T
-    Y --> T
-```
+**Arquivo-base.** Já existe um rascunho Beamer (tema Metropolis) em
+[`apresentacao/P3_Equipe6_DiscadorDTMF_slides.tex`](apresentacao/P3_Equipe6_DiscadorDTMF_slides.tex), com:
 
-| Etapa | Quem | Status |
-|---|---|---|
-| 0 — aceitar convite | todos | ⏳ cada um confere |
-| 1 — gravação e gabarito | João | ✅ concluída |
-| 1 — revisão do gerador | Luis Eduardo | ⏳ pode fazer agora |
-| 1 — revisão da FFT | Luis Guilherme | ⏳ pode fazer agora |
-| 2 — notebook com o real | Wanderson | ⏳ **pode começar agora** |
-| 3 — bins do real | Luis Guilherme | ⏸ espera o Wanderson |
-| 3 — relatório e slides | Yasmin | ⏸ macros podem ser preenchidas já; figuras do real esperam o Wanderson |
-| 4 — revisão, ensaio, entrega | todos | ⏸ espera as etapas 2 e 3 |
+* identificação da equipe no título;
+* macros do real preenchidas (`\taxaReal=48000`, `\stringReal=\texttt{159*06\#?}`, `\acertoReal=7/8`, `\erroReal=1,77`);
+* figuras do real já incluídas (`onda_real.png`, `fft_tecla5_real.png`).
 
-### Regras para não dar conflito no git
+Você pode **usar esse rascunho e ajustar** (recomendado) ou montar do zero no PowerPoint/Google Slides /
+Canva — o importante é o conteúdo e o tempo abaixo. No Overleaf: envie o `.tex` + a pasta `figuras/`,
+compilador **pdfLaTeX**.
 
-* **Sempre `git pull` antes de começar** e `git push` logo depois de terminar.
-* **Só uma pessoa edita o notebook (`.ipynb`) por vez** — conflito em notebook é muito difícil de resolver.
-  Na etapa 2, só o Wanderson mexe nele.
-* Os `.tex` ficam com a Yasmin na etapa 3; quem quiser sugerir texto manda no grupo para ela.
-* Quem só vai revisar usa o Colab (não precisa clonar nem dar push).
+### 8.1 Distribuição de tempo (total ≈ 18 min)
 
-### Etapa 0 — todos (5 min)
+| Bloco | Tempo | Quem fala | Slides sugeridos |
+|---|---|---|---|
+| Título + objetivo | 1 min | Yasmin (abre) | 1 |
+| Problema e sinais | 3 min | João + Luis Eduardo | 2–3 |
+| Teoria da técnica | 3 min | Luis Guilherme | 4–5 |
+| Cálculo à mão | 2 min | Luis Guilherme | 6 |
+| Implementação | 3 min | Wanderson | 7–8 |
+| Resultados e métrica | 3–4 min | Yasmin | 9–13 |
+| Limitações e conclusão | 2 min | Yasmin | 14–15 |
+| Perguntas | restante | todos | 16 |
 
-Aceitar o convite de colaborador (chega por e-mail, ou em
-<https://github.com/JoaoLago10/P3_Equipe6_DiscadorDTMF/invitations>, logado na própria conta). Sem aceitar,
-não é possível dar `push`. O convite expira em 7 dias.
+Se precisarem enxugar para 15 min: cortem 30 s de teoria e 30 s de implementação; mantenham resultados e a
+tecla `?` (é o ponto mais interessante da gravação).
 
-### Etapa 1 — em paralelo (ninguém depende de ninguém)
+### 8.2 O que colocar em cada slide
 
-**João Guilherme — gravação** ✅ **concluída em 05/12**
+**Slide 1 — Título**
 
-Gravação, gabarito conferido à mão e validação completa enviados ao repositório (commit
-"Adiciona gravação real 159*06# e gabarito..."). Detalhes, tomadas e problemas na
-[seção 2.1](#21-gravação-real-o-que-foi-feito-joão-guilherme). Daqui em diante: preparar a parte "Problema e
-sinais" da apresentação e tirar dúvidas sobre a gravação.
+* Título: *Discador de Tons Telefônicos (DTMF) — decodificação por FFT*
+* Equipe 6, os 5 nomes com matrícula, disciplina, data
+* Uma frase de objetivo: recuperar `159*06#` com FFT em sinal sintético e real
 
-**Luis Eduardo — revisar o gerador**
+**Slide 2 — Problema**
 
-1. Abrir o notebook no [Colab](https://colab.research.google.com/github/JoaoLago10/P3_Equipe6_DiscadorDTMF/blob/main/P3_Equipe6_DiscadorDTMF.ipynb)
-   e *Executar tudo*.
-2. Ler a seção 4 (`gerar_dtmf`), ouvir os áudios e se preparar para explicar no slide "Sinais": a fórmula de
-   `x[n]`, as durações (3200 amostras de tom, 1600 de pausa) e o formato do CSV de gabarito.
-3. Não editar o notebook; erros encontrados → avisar no grupo.
+* Teclado 12 teclas = linha (697/770/852/941 Hz) + coluna (1209/1336/1477 Hz)
+* Tabela 4×3 com a tecla 5 destacada
+* Sequência do experimento: `159*06#` (passa pelas 7 frequências; linha e coluna mudam juntas na maior parte das trocas)
+* Métrica e metas: acerto posicional + erro médio em Hz; 12/12, 7/7, ≥ 6/7, erro < 5 Hz
 
-**Luis Guilherme — revisar FFT e cálculo à mão**
+**Slide 3 — Sinais**
 
-1. No Colab, ler as seções 3 e 5; conferir que os bins (89, 99, 109, 120, 155, 171, 189) batem com o anexo
-   do relatório.
-2. Preparar a explicação dos slides "Teoria" e "Cálculo à mão": Δf = 7,8125 Hz, k = fN/fs e por que
-   ±20 Hz é seguro (vizinha mais próxima a 73 Hz).
+* **Sintético:** fórmula `x[n] = 0,5 sin(…) + 0,5 sin(…)`; silêncio nulo; 0,5 s / 0,4 s / 0,2 s; 12 isoladas + sequência
+* **Real:** celular em modo avião, ~15 cm do MacBook Air, `gravar.py` a 48 kHz, pico −23,3 dBFS, 0,5 s iniciais descartados (estalo do microfone), gabarito à mão
+* Mencionar (1 frase) os problemas da gravação: pancadas pela mesa, ganho baixo, som do celular, estalo — ver [2.1](#21-gravação-real-o-que-foi-feito-joão-guilherme)
 
-### Etapa 2 — Wanderson (pode começar agora: a gravação já está no repositório)
+**Slide 4 — Teoria (FFT)**
 
-1. Clonar ([seção 5.2](#52-localmente), inclui criar o `.venv` e `pip install -r requirements.txt`) ou, se
-   já clonou, `git pull`.
-2. **Atualizar os textos do notebook** listados na [seção 3.2](#32-notebook-falta-executar-com-a-gravação)
-   (markdown das seções 9, 11 e 12), editando **direto no notebook** (`jupyter notebook P3_Equipe6_DiscadorDTMF.ipynb`,
-   duplo clique na célula de texto, editar, Shift+Enter, salvar). **Não rode** `scripts/construir_notebook.py`
-   depois, senão as edições são apagadas.
-3. Reexecutar tudo e salvar as saídas:
-   ```bash
-   source .venv/bin/activate
-   jupyter nbconvert --to notebook --execute --inplace P3_Equipe6_DiscadorDTMF.ipynb
-   ```
-4. Conferir o **resultado esperado** na seção 9 e na tabela de resumo (10.3):
-   * "Gravação: 48000 Hz, 13.50 s"; "Pico = 0.068 (-23.3 dBFS); amostras clipadas = 0.000%";
-   * **8 trechos** detectados: as 7 teclas certas + um `?` em ~12,7 s (a pancada de 62 Hz);
-   * `Real: decodificada '159*06#?' ... -> 7/8, erro médio = 1.77 Hz`;
-   * "Meta da gravação real (>= 6/7): atingida".
-   * Em `figuras/onda_real.png`, os cortes vermelhos devem coincidir com as faixas verdes do gabarito.
+* DFT → bin `k ↔ k·fs/N`; FFT em `O(N log N)`
+* Resolução `Δf = fs/N = 7,8125 Hz`
+* Vazamento da janela retangular (−13 dB) × Hann (−31 dB); lóbulo principal 2× mais largo, ok porque as frequências distam ≥ 73 Hz (~9 bins)
 
-   O trecho extra é **esperado** (a equipe decidiu manter a tomada) — **não** pedir nova gravação nem mudar
-   parâmetros do briefing. Se o resultado for diferente do acima, avisar o João.
-5. Subir o resultado:
-   ```bash
-   git add P3_Equipe6_DiscadorDTMF.ipynb figuras/ dados/
-   git commit -m "Executa notebook com a gravação real"
-   git push
-   ```
-6. Avisar no grupo que o notebook e as figuras `onda_real.png` e `fft_tecla5_real.png` estão no repositório
-   e confirmar os números para a Yasmin (seção 3.3).
-7. Testar no [Colab](https://colab.research.google.com/github/JoaoLago10/P3_Equipe6_DiscadorDTMF/blob/main/P3_Equipe6_DiscadorDTMF.ipynb)
-   (*Executar tudo*): deve baixar a gravação pelo link e dar o mesmo resultado.
-8. Preparar a parte "Implementação" da apresentação (pipeline e segmentação), incluindo **por que a pancada
-   virou tecla extra** (energia > 4 × silêncio e duração ≥ 0,1 s, sem checar se o espectro é DTMF).
+**Slide 5 — Teoria (segmentação e decisão)**
 
-### Etapa 3 — depois do Wanderson
+* Energia em quadros de 20 ms; limiar = 4 × silêncio inicial; trechos < 0,1 s descartados
+* Por tom: 1024 amostras centrais + Hann + FFT
+* Pico em 650–1000 Hz = linha; 1150–1550 Hz = coluna; tolerância ±20 Hz
 
-**Luis Guilherme — conferir os bins no real (15 min)**
+**Slide 6 — Cálculo à mão**
 
-1. `git pull` (ou abrir no Colab); ver a tabela da seção 9 e `figuras/fft_tecla5_real.png`.
-2. Comparar os bins do real com os do sintético. **Já se sabe que são idênticos** (89/155, 99/171, 109/189,
-   120/155, 120/171, 99/189, 120/189) e o erro médio também (1,77 Hz): o desvio de frequência do celular é
-   menor que meio bin (3,9 Hz).
-3. Escrever 2–3 frases sobre isso (e sobre o `?` extra, que tem pico em 62 Hz, fora das faixas DTMF) e mandar
-   para a Yasmin.
-4. Preparar "Teoria" e "Cálculo à mão" para a apresentação.
+* Tabela das 7 frequências: `k`, bin, centro, erro (já no anexo do relatório e no notebook seção 3)
+* Exemplo tecla 5: bins **99** e **171**
+* Vizinha a 73 Hz ⇒ ±20 Hz não troca a tecla; pior erro de centro = 3,5 Hz
 
-**Yasmin — relatório e slides**
+**Slide 7 — Implementação (pipeline)**
 
-1. `git pull`.
-2. Preencher as macros do relatório e dos slides ([seções 3.3 e 3.4](#33-macros-no-relatório-relatoriop3_equipe6_discadordtmftex-topo-do-arquivo))
-   — **pode fazer já**, os valores são conhecidos:
-   ```latex
-   \newcommand{\taxaReal}{48000}
-   \newcommand{\picoReal}{-23,3}
-   \newcommand{\stringReal}{\texttt{159*06\#?}}
-   \newcommand{\acertoReal}{7/8}
-   \newcommand{\erroReal}{1,77}
-   ```
-3. Nos slides, descomentar as duas linhas `\includegraphics` do slide "sintético × real" (**depois** que o
-   Wanderson subir `onda_real.png` e `fft_tecla5_real.png`).
-4. Revisar os textos listados na [seção 3.5](#35-textos-do-relatório-e-dos-slides-que-devem-ser-revistos)
-   ("Sinais", "Antes × depois (c)", limitações, slides), usando a [seção 2.1](#21-gravação-real-o-que-foi-feito-joão-guilherme)
-   e as frases do Luis Guilherme.
-5. Compilar no [Overleaf](https://www.overleaf.com) (pdfLaTeX, enviando o `.tex` + a pasta `figuras/`);
-   relatório com no máximo 2 páginas de texto + anexo; baixar como `P3_Equipe6_DiscadorDTMF.pdf` e
-   `P3_Equipe6_DiscadorDTMF_slides.pdf`.
-6. Subir os `.tex` atualizados (`git add/commit/push`).
+* Diagrama: WAV → 8000 Hz → energia → 1024+Hann+FFT → picos → tabela ±20 Hz → string → métrica
+* Funções: `gerar_dtmf`, `espectro`, `decodificar_tom`, `segmentar`, `avaliar`
+* NumPy/SciPy; notebook Colab; semente 42
 
-### Etapa 4 — todos (final)
+**Slide 8 — Implementação (segmentação no real)**
 
-1. Rodar o notebook no Colab do início ao fim, sem erros.
-2. Conferir nome completo e matrícula na 1ª célula do notebook, na 1ª página do relatório e no slide de título.
-3. Ensaiar a apresentação seguindo o roteiro:
+* Mostrar `onda_real.png`
+* Explicar por que apareceu o `?`: pancada ~62 Hz, 160 ms, passou no teste de energia e duração, sem checar se o espectro é DTMF
+* Mencionar o estalo do microfone que, numa tomada anterior, zerou a detecção
 
-   | Parte do roteiro | Quem apresenta |
-   |---|---|
-   | Problema e sinais | João Guilherme e Luis Eduardo |
-   | Teoria da técnica e cálculo à mão | Luis Guilherme |
-   | Implementação (pipeline e segmentação) | Wanderson |
-   | Resultados e validação com métrica; limitações e conclusão | Yasmin |
+**Slide 9 — Resultado: FFT da tecla 5**
 
-4. Entregar: link do Colab (ou o `.ipynb`) + os dois PDFs.
+* Figura `fft_tecla5.png` (bins 99 e 171)
+* Nas 12 isoladas: bins observados = cálculo à mão; 12/12; erro médio 1,54 Hz
 
-> A gravação já está pronta; agora, se a etapa 2 (Wanderson) atrasar, a Yasmin e o Luis Guilherme ficam
-> travados na parte das figuras do real.
+**Slide 10 — Resultado: sequência sintética**
+
+* Figura `onda_sintetico.png`
+* Decodificado `159*06#`; 7/7; erro 1,77 Hz
+
+**Slide 11 — Tabela de métrica (antes × depois começa aqui)**
+
+| Sinal | Decodificado | Acerto | Erro médio |
+|---|---|---|---|
+| 12 isoladas | `123456789*0#` | 12/12 | 1,54 Hz |
+| Sequência sintética | `159*06#` | 7/7 | 1,77 Hz |
+| Gravação real | `159*06#?` | **7/8 (87,5 %)** | 1,77 Hz |
+
+Meta do real ≥ 6/7 → **atingida**.
+
+**Slide 12 — Antes × depois: janela**
+
+* Figura `janela_retangular_hann.png`
+* Vazamento: retangular 2,21 % × Hann 0,0024 % (~30 dB a menos); acerto igual no sinal limpo
+
+**Slide 13 — Antes × depois: ruído e real**
+
+* Figura `acerto_snr.png`: só FFT aguenta até −10 dB; pipeline cai em 5 dB → elo fraco = segmentação
+* Figuras `onda_real.png` + `fft_tecla5_real.png`: bins do real = sintético; diferença = tecla extra
+
+**Slide 14 — Limitações (mínimo 2, justificadas)**
+
+1. Resolução × duração (N=1024 precisa de ≥ 128 ms; norma aceita ~40 ms)
+2. Limiar fixo de energia (estalo do microfone; pancada de 62 Hz → `?`)
+3. Sem verificação de *twist*/norma ±1,5 %; Goertzel seria mais barato
+
+**Slide 15 — Conclusão**
+
+* Metas do sintético atingidas; real 7/8 com mesmos bins
+* Hann reduz vazamento; segmentação é o elo fraco
+* 1–2 referências (Oppenheim; ITU-T Q.23/Q.24; Harris 1978)
+
+**Slide 16 — Obrigado / perguntas**
+
+### 8.3 Frases prontas (colar no discurso)
+
+* *“No sintético acertamos 7/7 com erro de 1,77 Hz, limitado pela resolução de 7,8 Hz.”*
+* *“No real os bins foram idênticos aos do sintético: o celular gera as frequências quase nominais.”*
+* *“A diferença foi uma pancada grave de 62 Hz que a segmentação aceitou como tecla: 7/8, ainda acima da meta de 6/7.”*
+* *“Com ruído, a FFT sozinha aguenta até −10 dB; o pipeline completo cai em 5 dB — o limiar de energia falha antes da FFT.”*
+
+### 8.4 Checklist da Yasmin
+
+- [ ] Abrir o rascunho `.tex` (ou remontar no PowerPoint/Canva) seguindo a lista de slides 1–16
+- [ ] Conferir nomes e matrículas no slide de título
+- [ ] Incluir as figuras de `figuras/` (já listadas acima)
+- [ ] Cronometrar o ensaio (15–20 min); ajustar se passar
+- [ ] Compilar PDF no Overleaf (se usar Beamer) ou exportar PDF dos slides
+- [ ] Nome do arquivo: `P3_Equipe6_DiscadorDTMF_slides.pdf`
+- [ ] Combinar com o João o texto da gravação (slide 3) e com o Wanderson a explicação do `?` (slide 8)
 
 ---
 
-## 9. Entregáveis e prazos
+## 9. Entregáveis e checklist
 
 Nome dos arquivos: **`P3_Equipe6_DiscadorDTMF`**.
 
 | Entregável | Arquivo | Status |
 |---|---|---|
-| Notebook Colab executável do início ao fim, com sinais por link e semente fixa | `P3_Equipe6_DiscadorDTMF.ipynb` | ⏳ gravação pronta; falta reexecutar e salvar (Wanderson) |
-| Relatório PDF (≤ 2 páginas de texto + anexo do cálculo à mão) | `relatorio/P3_Equipe6_DiscadorDTMF.tex` → PDF | ⏳ macros do real (valores conhecidos) + textos + compilar |
-| Apresentação (roteiro: problema e sinais; teoria; cálculo à mão; implementação; resultados e métrica; limitações e conclusão) | `apresentacao/P3_Equipe6_DiscadorDTMF_slides.tex` → PDF | ⏳ macros/figuras do real + compilar |
-
-Cronograma do briefing: 29/11 gerador e FFT ✅ · 01/12 gravação e gabarito ✅ (feito em 05/12) ·
-02/12 segmentação ✅ · 03/12 decodificação dos dois áudios ✅ (real validado: `159*06#?`, 7/8) ·
-04/12 métricas e figuras ✅ (figuras do real: falta o Wanderson subir) · **05/12 revisão e entrega**.
+| Notebook Colab executável do início ao fim | `P3_Equipe6_DiscadorDTMF.ipynb` | ✅ executado com saídas (sintético + real) |
+| Relatório (≤ 2 páginas + anexo) | `relatorio/P3_Equipe6_DiscadorDTMF.tex` | ✅ `.tex` pronto — **compilar no Overleaf** |
+| Apresentação 15–20 min | `apresentacao/…_slides.tex` → PDF | ⏳ **Yasmin** (guia na seção 8) |
 
 ### Checklist final
 
-- [x] `dados/real_original.wav`, `dados/real_8k.wav`, `dados/rotulos.csv` no repositório (João, 05/12)
-- [x] Meta da gravação (≥ 6/7) verificada: 7/8 = 87,5 % (validação do João, 05/12)
-- [ ] Textos do notebook (seções 9, 11, 12) atualizados com a gravação real
-- [ ] Notebook reexecutado do início ao fim (saídas salvas), com `onda_real.png` e `fft_tecla5_real.png`, e testado no Colab
-- [ ] Macros `\taxaReal`, `\picoReal`, `\stringReal`, `\acertoReal`, `\erroReal` preenchidas no relatório
-- [ ] Macros e figuras reais preenchidas nos slides
-- [ ] Textos da gravação (seção 9 do notebook, "Sinais" no relatório) conferidos
-- [ ] PDFs compilados no Overleaf com o nome `P3_Equipe6_DiscadorDTMF`
+- [x] `dados/real_original.wav`, `dados/real_8k.wav`, `dados/rotulos.csv` no repositório
+- [x] Meta da gravação (≥ 6/7) verificada: 7/8 = 87,5 %
+- [x] Textos do notebook (seções 9, 11, 12) atualizados com a gravação real
+- [x] Notebook reexecutado do início ao fim, com `onda_real.png` e `fft_tecla5_real.png`
+- [x] Macros e textos do real preenchidos no relatório `.tex`
+- [x] Macros e figuras do real no rascunho dos slides
+- [ ] PDF do relatório compilado no Overleaf
+- [ ] Apresentação finalizada pela Yasmin (seção 8) e PDF gerado
+- [ ] Notebook testado no Colab (*Executar tudo*)
+- [ ] Ensaio da equipe e entrega
 
 ---
 

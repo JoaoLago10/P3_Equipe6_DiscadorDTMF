@@ -16,12 +16,12 @@
 \graphicspath{{../figuras/}{figuras/}}
 
 % ---------------------------------------------------------------------------
-% Resultados da gravação real: substitua após executar o notebook (seção 9).
-\newcommand{\taxaReal}{\textbf{[a preencher]}}     % taxa nativa do microfone (Hz)
-\newcommand{\picoReal}{\textbf{[a preencher]}}     % pico da gravação (dBFS)
-\newcommand{\stringReal}{\textbf{[a preencher]}}   % string decodificada
-\newcommand{\acertoReal}{\textbf{[a preencher]}}   % ex.: 7/7
-\newcommand{\erroReal}{\textbf{[a preencher]}}     % erro médio em Hz
+% Resultados da gravação real (notebook, seção 9 / tabela de resumo 10.3)
+\newcommand{\taxaReal}{48000}
+\newcommand{\picoReal}{-23,3}
+\newcommand{\stringReal}{\texttt{159*06\#?}}
+\newcommand{\acertoReal}{7/8}
+\newcommand{\erroReal}{1,77}
 % ---------------------------------------------------------------------------
 
 \title{\vspace{-1.5cm}\textbf{P3 -- Equipe 6 -- Discador de Tons Telefônicos (DTMF)}\\[2pt]
@@ -67,17 +67,19 @@ $k=770\cdot1024/8000=98{,}56\to$ bin 99 (\SI{773,4}{Hz}) e $k=1336\cdot1024/8000
 
 \textbf{Sinais.} \emph{Sintético} (Python): mesmas durações da gravação -- \SI{0,5}{s} de silêncio, tons de
 \SI{0,4}{s} (3200 amostras), pausas de \SI{0,2}{s} (1600 amostras), $A=0{,}5$ e silêncio exatamente nulo;
-as 12 teclas isoladas e a sequência. \emph{Real}: a sequência tocada no teclado de um celular e gravada
-pelo microfone de um computador (WAV PCM 16 bits, \taxaReal{} Hz, pico \picoReal{} dBFS, sem clipagem),
-reamostrada para \SI{8000}{Hz} com filtro polifásico anti-\emph{aliasing} (\texttt{resample\_poly}); o
-gabarito (\texttt{rotulos.csv}: tecla, amostra inicial e final) foi marcado à mão.
+as 12 teclas isoladas e a sequência. \emph{Real}: sequência tocada no teclado de um celular em modo avião,
+segurado a $\approx$\,\SI{15}{cm} do microfone de um MacBook Air, gravada a \taxaReal{} Hz pelo script
+\texttt{gravar.py} (pico \picoReal{} dBFS, sem clipagem); os primeiros \SI{0,5}{s} foram descartados por
+causa do estalo do microfone ao ligar e o sinal foi reamostrado para \SI{8000}{Hz} com filtro polifásico
+anti-\emph{aliasing} (\texttt{resample\_poly}). O gabarito (\texttt{rotulos.csv}: tecla, amostra inicial e
+final) foi conferido à mão.
 
-\textbf{Métrica.} Acerto = teclas corretas / teclas do gabarito (tecla a mais ou a menos na segmentação
-conta como erro) e erro médio $|f_{bin}-f|$ das duas senoides nas teclas certas.
+\textbf{Métrica.} Acerto = teclas corretas / $\max(\#\text{gabarito},\#\text{detectadas})$ (tecla a mais ou a
+menos conta como erro) e erro médio $|f_{bin}-f|$ das duas senoides nas teclas certas.
 
 \section{Resultados}
 Nas 12 teclas isoladas, todos os bins observados coincidem com o cálculo à mão (Fig.~\ref{fig:fft}). A
-Tabela~\ref{tab:res} resume a métrica; a Fig.~\ref{fig:onda} mostra os cortes da segmentação.
+Tabela~\ref{tab:res} resume a métrica; a Fig.~\ref{fig:ondas} mostra os cortes no sintético e no real.
 
 \begin{table}[h]
 \centering\small
@@ -98,8 +100,12 @@ Sequência \texttt{159*06\#} (gravação real) & \stringReal & \acertoReal{} ($\
 \begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{fft_tecla5.png}
 \caption{FFT da tecla 5: picos nos bins 99 e 171.}\label{fig:fft}\end{subfigure}\hfill
 \begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{onda_sintetico.png}
-\caption{Sequência sintética: cortes e energia por quadro.}\label{fig:onda}\end{subfigure}
-\caption{Validação no sinal sintético.}
+\caption{Sintético: cortes e energia por quadro.}\label{fig:ondaS}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{onda_real.png}
+\caption{Real: 7 teclas + trecho \texttt{?} extra.}\label{fig:ondaR}\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{fft_tecla5_real.png}
+\caption{Tecla 5: espectro real $\times$ sintético.}\label{fig:fftR}\end{subfigure}
+\caption{Validação nos sinais sintético e real.}\label{fig:ondas}
 \end{figure}
 
 \textbf{Antes $\times$ depois.} (a) \emph{Janela}: com janela retangular, 2,21\,\% da energia do espectro fica
@@ -107,18 +113,22 @@ fora de $\pm3$ bins dos dois picos; com Hann, 0,0024\,\% -- redução de cerca d
 alterar o acerto no sinal limpo. (b) \emph{Ruído}: somando ruído branco (semente fixa, 10 realizações), a
 FFT com os cortes do gabarito mantém 100\,\% até \SI{-10}{dB} de SNR, enquanto o pipeline completo cai
 para 39\,\% em \SI{5}{dB} e 0\,\% em \SI{0}{dB}: o elo fraco é a segmentação por energia. (c)
-\emph{Sintético $\times$ real}: na gravação, o acerto foi \acertoReal{} e o erro médio \erroReal{} Hz.
+\emph{Sintético $\times$ real}: o real teve \textbf{os mesmos bins e o mesmo erro médio} do sintético
+(\erroReal{} Hz) -- o celular gera as frequências muito próximas das nominais. A diferença ficou na
+segmentação, que aceitou uma pancada grave ($\approx\SI{62}{Hz}$) de \SI{160}{ms} como tecla extra
+(\stringReal{}, acerto \acertoReal{}).
 
 \section{Conclusões e limitações}
 A FFT de 1024 pontos com janela de Hann identifica as teclas pelo par de frequências com erro limitado pela
-resolução ($\Delta f/2\approx\SI{3,9}{Hz}$), atingindo as metas no sintético; a mesma cadeia é aplicada à
-gravação real. Limitações: \textbf{(1) resolução $\times$ duração} -- $N=1024$ exige tons de pelo menos
+resolução ($\Delta f/2\approx\SI{3,9}{Hz}$), atingindo as metas no sintético e a meta $\geq 6/7$ no real
+(\acertoReal{}). Limitações: \textbf{(1) resolução $\times$ duração} -- $N=1024$ exige tons de pelo menos
 \SI{128}{ms}; a norma aceita tons a partir de $\approx\SI{40}{ms}$ \cite{q24}, o que exigiria $N=256$ e
 $\Delta f=\SI{31,25}{Hz}$, maior que a tolerância. \textbf{(2) Limiar fixo de energia} -- depende do silêncio
-inicial e falha com ruído variável ou SNR baixa (curva de ruído acima). \textbf{(3) Decisão só pelo maior
-pico} -- não verifica \emph{twist} nem a tolerância de $\pm1{,}5\,\%$ da norma; harmônicos do alto-falante
-(ex.: $2\cdot697=\SI{1394}{Hz}$ cai na faixa das colunas) e voz nas mesmas faixas poderiam gerar falsos
-positivos. O algoritmo de Goertzel, que calcula só os 7 bins de interesse, seria a alternativa mais
+inicial (o estalo do microfone ao ligar elevou o limiar numa tomada intermediária) e falha com SNR baixa;
+na gravação final, a pancada de \SI{62}{Hz} passou no teste de energia e duração e virou tecla a mais.
+\textbf{(3) Decisão só pelo maior pico} -- não verifica \emph{twist} nem a tolerância de $\pm1{,}5\,\%$ da
+norma; um filtro passa-altas em $\approx\SI{500}{Hz}$, ou exigir pico DTMF válido, eliminaria o falso
+positivo. O algoritmo de Goertzel, que calcula só os 7 bins de interesse, seria a alternativa mais
 eficiente.
 
 \begin{thebibliography}{9}\small
