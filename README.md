@@ -520,7 +520,7 @@ Os slides ficam fora do ZIP.
 - [x] Notebook executado de ponta a ponta em Jupyter, com saídas salvas e dados reais.
 - [x] Resultado real confirmado em 7/8 (87,5%), com C=7, S=0, D=0 e I=1.
 - [x] Relatório compilado com duas páginas de texto principal, anexo de cálculo e apêndices A e B.
-- [ ] Confirmar a declaração de uso de IA, a divisão do trabalho e quem apresentará cada parte.
+- [ ] Revisar a declaração de uso de IA e confirmar as contribuições individuais de desenvolvimento no relatório.
 - [ ] Abrir a cópia de entrega no Google Colab e usar *Executar tudo*.
 - [ ] Finalizar e ensaiar a apresentação.
 - [ ] Conferir os nomes e os arquivos no ZIP e enviar no SIGAA.
