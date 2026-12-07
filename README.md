@@ -45,17 +45,35 @@ O objetivo é recuperar a sequência **`159*06#`** (passa pelas 7 frequências).
 
 ```
 WAV  ->  reamostra p/ 8000 Hz  ->  energia em quadros de 20 ms (separa os tons)
-     ->  1024 amostras centrais de cada tom + janela de Hann + FFT
+     ->  até 1024 amostras centrais + janela de Hann + FFT de 1024 pontos
      ->  maior pico em 650–1000 Hz (linha) e em 1150–1550 Hz (coluna)
      ->  tabela, com tolerância de ±20 Hz  ->  string de teclas  ->  métrica
 ```
 
-**Parâmetros (do briefing):** fs = 8000 Hz, N = 1024 (128 ms), Δf = 8000/1024 = 7,8125 Hz;
-quadro de energia = 160 amostras; tom se energia > 4 × energia do silêncio inicial (0,5 s);
-trechos < 0,1 s descartados.
+**Parâmetros.** A taxa de amostragem `fs = 8000 Hz` coloca as frequências DTMF abaixo de Nyquist
+(4 kHz). A FFT de `N_FFT = 1024` pontos tem espaçamento de grade `Δf = fs/N_FFT = 7,8125 Hz`. Para
+preencher as 1024 amostras são necessários 128 ms. De 100 a 128 ms, a FFT recebe o trecho janelado e
+completa com zeros. O zero-padding deixa a grade mais densa que a FFT do trecho sem preenchimento,
+sem acrescentar informação. A duração observada e a janela determinam a capacidade de separar picos.
+Hann reduz os lóbulos laterais e, com o bloco completo, seu lóbulo principal tem cerca de 31 Hz entre
+os primeiros nulos. As frequências vizinhas distam pelo menos 73 Hz. A tolerância de ±20 Hz mantém
+as regiões de aceitação separadas. O limite de `Δf/2` vale para o arredondamento ideal ao bin mais próximo.
 
-**Métrica:** acerto = teclas corretas / teclas do gabarito (tecla a mais ou a menos conta como erro) e erro
-médio |f_bin − f| das duas senoides nas teclas certas.
+**Segmentação.** Para o quadro de índice `m`, `E_m = Σ_{n=0}^{q−1} x[mq+n]²`, onde `x` é o sinal,
+`q = 160` amostras (20 ms) e `n` é o índice dentro do quadro. O limiar
+`T = max(4 × Ē_sil, 10⁻⁶ × max_m E_m)` usa a média `Ē_sil` dos 25 quadros dos primeiros 0,5 s e
+a energia do quadro mais forte. O fator quatro exige cerca de 6 dB acima do fundo. O quadro fica ativo
+se `E_m > T`. São necessários cinco quadros ativos consecutivos (100 ms), o que reduz a aceitação
+de eventos curtos. O controle sintético usa 0,5 s de silêncio inicial, tons de 0,4 s e pausas de 0,2 s,
+com durações fixas para o ensaio. Na gravação, os tempos variam.
+
+**Métrica do projeto.** O pareamento temporal é um a um, mantém a ordem e exige sobreposição positiva.
+A escolha prioriza mais acertos, depois menos erros e, por fim, maior duração total de sobreposição.
+O acerto adotado é `C/(C+S+D+I)`, onde `C` são acertos, `S` substituições, `D` omissões e `I`
+inserções. O ensaio sem rótulos nem detecções tem acerto indefinido (`NaN`). O desvio médio em Hz
+é a média de `|f_bin − f_nom|` das duas componentes dos pares corretos, onde `f_bin` é o centro do
+bin selecionado e `f_nom` é a frequência nominal DTMF.
+
 **Metas:** 12/12 nas teclas isoladas, 7/7 na sequência sintética, **≥ 6/7 na gravação real**, erro < 5 Hz no sintético.
 
 ---
@@ -75,7 +93,7 @@ médio |f_bin − f| das duas senoides nas teclas certas.
 | Scripts para gravar/reamostrar e propor o gabarito | ✅ prontos (com descarte do estalo inicial do microfone) | `scripts/gravar.py`, `scripts/rotular.py` |
 | **Gravação real `159*06#` + `rotulos.csv` conferido à mão** | ✅ **feito em 05/12 (João Guilherme)** — ver [2.1](#21-gravação-real-o-que-foi-feito-joão-guilherme) | `dados/real_original.wav`, `dados/real_8k.wav`, `dados/rotulos.csv` |
 | Notebook executado **com** a gravação real (saídas salvas + figuras do real) | ✅ pronto | `P3_Equipe6_DiscadorDTMF.ipynb`, `figuras/onda_real.png`, `figuras/fft_tecla5_real.png` |
-| Relatório (LaTeX, 2 páginas + anexo) | ✅ macros e textos do real preenchidos — **compilar no Overleaf** | `relatorio/P3_Equipe6_DiscadorDTMF.tex` |
+| Relatório (LaTeX, até duas páginas de texto principal) | Texto, anexo de cálculo e apêndices A e B revisados | `relatorio/P3_Equipe6_DiscadorDTMF.tex` |
 | Apresentação (LaTeX Beamer, rascunho) | ⏳ **tarefa da Yasmin** — rascunho + guia detalhado na [seção 8](#8-guia-da-apresentação-yasmin--15-a-20-min) | `apresentacao/` |
 
 **Resultados já obtidos (sintético):**
@@ -85,20 +103,22 @@ médio |f_bin − f| das duas senoides nas teclas certas.
 | 12 teclas isoladas | `123456789*0#` | **12/12** | **1,54 Hz** |
 | Sequência sintética | `159*06#` | **7/7** | **1,77 Hz** |
 | Janela retangular × Hann | — | 12/12 nas duas | vazamento: 2,21 % × 0,0024 % (~30 dB a menos) |
-| Ruído branco (10 realizações, semente 42) | — | só FFT: 100 % até −10 dB; pipeline: 100 % até 10 dB, 39 % em 5 dB, 0 % em 0 dB | — |
+| Ruído branco (10 realizações, semente 42) | — | só FFT: 100 % até −10 dB; pipeline: 100 % até 10 dB, 43 % em 5 dB, 0 % em 0 dB | — |
 
 **Resultado da gravação real** (validação do notebook completo com `dados/real_original.wav` + `dados/rotulos.csv`):
 
-| Sinal | Decodificado | Acerto | Meta | Erro médio |
-|---|---|---|---|---|
-| Gravação real `159*06#` | `159*06#?` | **7/8 (87,5 %)** | ≥ 6/7 (85,7 %) → **atingida** | **1,77 Hz** |
+| Sinal | Decodificado | Acerto | C / S / D / I | Meta | Desvio médio nominal |
+|---|---|---|---|---|---|
+| Gravação real `159*06#` | `159*06#?` | **7/8 (87,5 %)** | 7 / 0 / 0 / 1 | ≥ 6/7 (85,7 %) → **atingida** | **1,77 Hz** |
 
 As 7 teclas foram decodificadas certas, com **os mesmos bins do sintético** (89/155, 99/171, 109/189,
-120/155, 120/171, 99/189, 120/189). O `?` final é uma **tecla a mais**: uma pancada grave (≈ 62 Hz) de
-160 ms, 3 s depois do `#`, provavelmente a mão mexendo no celular. Pela métrica do briefing ela conta como
-erro (denominador 8). A equipe **decidiu manter esta tomada** em vez de regravar, porque o resultado é
-honesto, atinge a meta e dá um exemplo concreto de limitação (o sistema não rejeita sons graves não-DTMF
-com mais de 0,1 s).
+120/155, 120/171, 99/189, 120/189). Os bins iguais representam a mesma estimativa discretizada.
+Uma pancada grave (≈ 62 Hz) de 160 ms, cerca de 2,7 s após o fim do `#`, passou pelos critérios de
+energia e duração. A decisão espectral devolveu `?`, e o evento entrou na métrica do pipeline como
+uma inserção. A equipe manteve a tomada para documentar essa limitação da segmentação.
+
+A medida de vazamento usada na comparação de janelas é a fração da soma das magnitudes quadráticas
+da FFT unilateral fora de ±3 bins em torno de cada pico, expressa em porcentagem.
 
 ### 2.1 Gravação real: o que foi feito (João Guilherme)
 
@@ -157,17 +177,17 @@ Quase tudo técnico está pronto. Resta:
 | Item | Quem | O que fazer |
 |---|---|---|
 | **Apresentação (15–20 min)** | **Yasmin** | Seguir o [guia da seção 8](#8-guia-da-apresentação-yasmin--15-a-20-min). Há um rascunho Beamer em `apresentacao/P3_Equipe6_DiscadorDTMF_slides.tex` (macros e figuras do real já preenchidas). |
-| **PDF do relatório** | qualquer um | Compilar `relatorio/P3_Equipe6_DiscadorDTMF.tex` no Overleaf (enviar o `.tex` + pasta `figuras/`), pdfLaTeX. Texto ≤ 2 páginas + anexo. |
-| **Ensaio e entrega** | todos | Rodar o notebook no Colab uma vez; ensaiar com o roteiro da seção 8; entregar link do Colab + PDFs. |
+| **Relatório** | todos | Confirmar a declaração de uso de IA e a divisão final do trabalho nos apêndices A e B. |
+| **Ensaio e entrega** | todos | Executar o notebook no Colab, confirmar o roteiro da apresentação e enviar o ZIP indicado na seção 9. |
 
-**Já concluído e não deve ser alterado sem necessidade:** gravação (`dados/real_*`, `rotulos.csv`), notebook executado com saídas, figuras sintéticas e reais, relatório `.tex` com macros e textos do real.
+**Já concluído e não deve ser alterado sem necessidade:** gravação (`dados/real_*`, `rotulos.csv`), notebook executado com saídas, figuras sintéticas e reais, relatório `.tex` com os resultados revisados.
 
 ---
 
 ## 4. Estrutura do repositório
 
 ```
-P3_Equipe6_DiscadorDTMF.ipynb        notebook Colab (16 células de código + 18 de texto), executado com saídas
+P3_Equipe6_DiscadorDTMF.ipynb        notebook Colab (17 células de código + 18 de texto), executado com saídas
 dados/
   sintetico_isoladas.wav/.csv        12 teclas isoladas + gabarito
   sintetico_sequencia.wav/.csv       159*06# sintético + gabarito
@@ -202,8 +222,10 @@ requirements.txt
 1. Abra direto: [abrir no Colab](https://colab.research.google.com/github/JoaoLago10/P3_Equipe6_DiscadorDTMF/blob/main/P3_Equipe6_DiscadorDTMF.ipynb)
    (ou *Arquivo → Abrir notebook → GitHub* → `JoaoLago10/P3_Equipe6_DiscadorDTMF`).
 2. *Ambiente de execução → Executar tudo*. As bibliotecas já vêm instaladas no Colab.
-3. A seção 9 baixa a gravação real deste repositório (`dados/real_original.wav` e `dados/rotulos.csv`).
-   O notebook já foi executado com as saídas salvas; *Executar tudo* deve reproduzir `159*06#?`, 7/8.
+3. A seção 9 usa os arquivos locais quando disponíveis e baixa do GitHub os que faltarem.
+   O WAV PCM16 mono e o gabarito em amostras a 8 kHz são obrigatórios. Se a seção apontar falha,
+   verifique a conexão ou coloque o arquivo oficial indicado em `dados/` e execute novamente.
+   A execução completa deve reproduzir `159*06#?`, 7/8.
 
 ### 5.2 Localmente
 
@@ -221,16 +243,15 @@ jupyter notebook P3_Equipe6_DiscadorDTMF.ipynb
 jupyter nbconvert --to notebook --execute --inplace P3_Equipe6_DiscadorDTMF.ipynb
 ```
 
-Se alguém alterar o **código** das células, o ideal é editar `scripts/construir_notebook.py` e rodar
-`python scripts/construir_notebook.py` seguido do `nbconvert` acima (assim o notebook fica sempre igual ao
-fonte). Edições pequenas direto no notebook também servem — só não rode o construtor depois, senão elas
-são sobrescritas.
+Edite as células em `scripts/construir_notebook.py`, a fonte do notebook. Rode
+`python scripts/construir_notebook.py` e reexecute com o comando `nbconvert` acima para salvar as saídas.
+
 
 ### 5.3 Relatório e slides (PDF)
 
 Não é preciso instalar LaTeX: no [Overleaf](https://www.overleaf.com), crie um projeto em branco, envie o
 `.tex` **e a pasta `figuras/`** (o `\graphicspath` procura em `figuras/` e `../figuras/`), compilador
-**pdfLaTeX**. Os nomes dos PDFs devem seguir o padrão `P3_Equipe6_DiscadorDTMF`.
+**pdfLaTeX**. Baixe o relatório como `P3_Equipe6_Projeto.pdf`. Os slides são preparados separadamente.
 
 ---
 
@@ -301,7 +322,7 @@ tecla,inicio,fim
 ...
 ```
 
-Requisitos: cada tom com **≥ 150 ms** (a FFT usa 128 ms do centro), sem clipagem, silêncio inicial ≥ 0,5 s.
+Para a coleta, prefira tons de pelo menos 150 ms para preencher as 1024 amostras, sem clipagem e com silêncio inicial de pelo menos 0,5 s.
 Façam 2–3 tomadas e fiquem com a melhor.
 
 ### Publicar a gravação
@@ -374,7 +395,7 @@ tecla `?` (é o ponto mais interessante da gravação).
 * Teclado 12 teclas = linha (697/770/852/941 Hz) + coluna (1209/1336/1477 Hz)
 * Tabela 4×3 com a tecla 5 destacada
 * Sequência do experimento: `159*06#` (passa pelas 7 frequências; linha e coluna mudam juntas na maior parte das trocas)
-* Métrica e metas: acerto posicional + erro médio em Hz; 12/12, 7/7, ≥ 6/7, erro < 5 Hz
+* Métrica e metas: pareamento temporal e acerto C/(C+S+D+I), mais desvio médio nominal em Hz; 12/12, 7/7, ≥ 6/7, erro < 5 Hz
 
 **Slide 3 — Sinais**
 
@@ -385,7 +406,7 @@ tecla `?` (é o ponto mais interessante da gravação).
 **Slide 4 — Teoria (FFT)**
 
 * DFT → bin `k ↔ k·fs/N`; FFT em `O(N log N)`
-* Resolução `Δf = fs/N = 7,8125 Hz`
+* Espaçamento da grade `Δf = fs/N_FFT = 7,8125 Hz`
 * Vazamento da janela retangular (−13 dB) × Hann (−31 dB); lóbulo principal 2× mais largo, ok porque as frequências distam ≥ 73 Hz (~9 bins)
 
 **Slide 5 — Teoria (segmentação e decisão)**
@@ -409,7 +430,7 @@ tecla `?` (é o ponto mais interessante da gravação).
 **Slide 8 — Implementação (segmentação no real)**
 
 * Mostrar `onda_real.png`
-* Explicar por que apareceu o `?`: pancada ~62 Hz, 160 ms, passou no teste de energia e duração, sem checar se o espectro é DTMF
+* Explicar por que apareceu o `?`: pancada ~62 Hz, 160 ms, passou na segmentação, recebeu `?` na decisão espectral e contou como inserção
 * Mencionar o estalo do microfone que, numa tomada anterior, zerou a detecção
 
 **Slide 9 — Resultado: FFT da tecla 5**
@@ -444,9 +465,9 @@ Meta do real ≥ 6/7 → **atingida**.
 
 **Slide 14 — Limitações (mínimo 2, justificadas)**
 
-1. Resolução × duração (N=1024 precisa de ≥ 128 ms; norma aceita ~40 ms)
+1. Duração observada e resolução (128 ms preenchem o bloco, com zero-padding entre 100 e 128 ms)
 2. Limiar fixo de energia (estalo do microfone; pancada de 62 Hz → `?`)
-3. Sem verificação de *twist*/norma ±1,5 %; Goertzel seria mais barato
+3. Validação simplificada sem verificação de *twist*. Goertzel pode avaliar frequências seletivamente
 
 **Slide 15 — Conclusão**
 
@@ -458,9 +479,9 @@ Meta do real ≥ 6/7 → **atingida**.
 
 ### 8.3 Frases prontas (colar no discurso)
 
-* *“No sintético acertamos 7/7 com erro de 1,77 Hz, limitado pela resolução de 7,8 Hz.”*
-* *“No real os bins foram idênticos aos do sintético: o celular gera as frequências quase nominais.”*
-* *“A diferença foi uma pancada grave de 62 Hz que a segmentação aceitou como tecla: 7/8, ainda acima da meta de 6/7.”*
+* *“No sintético acertamos 7/7 com desvio médio de 1,77 Hz em relação às frequências nominais.”*
+* *“No real os bins foram idênticos aos do sintético: a estimativa discretizada foi a mesma.”*
+* *“A diferença foi uma pancada grave de 62 Hz que a segmentação aceitou como evento e o decodificador marcou com `?`: 7/8, ainda acima da meta de 6/7.”*
 * *“Com ruído, a FFT sozinha aguenta até −10 dB; o pipeline completo cai em 5 dB — o limiar de energia falha antes da FFT.”*
 
 ### 8.4 Checklist da Yasmin
@@ -477,36 +498,44 @@ Meta do real ≥ 6/7 → **atingida**.
 
 ## 9. Entregáveis e checklist
 
-Nome dos arquivos: **`P3_Equipe6_DiscadorDTMF`**.
+Para a entrega no SIGAA, monte o arquivo com esta estrutura:
 
-| Entregável | Arquivo | Status |
-|---|---|---|
-| Notebook Colab executável do início ao fim | `P3_Equipe6_DiscadorDTMF.ipynb` | ✅ executado com saídas (sintético + real) |
-| Relatório (≤ 2 páginas + anexo) | `relatorio/P3_Equipe6_DiscadorDTMF.tex` | ✅ `.tex` pronto — **compilar no Overleaf** |
-| Apresentação 15–20 min | `apresentacao/…_slides.tex` → PDF | ⏳ **Yasmin** (guia na seção 8) |
+```text
+P3_Equipe6_Projeto.zip
+├── P3_Equipe6_Projeto.pdf
+├── P3_Equipe6_Codigo.ipynb
+└── dados/
+    ├── real_original.wav
+    └── rotulos.csv
+```
+
+Use o [PDF do relatório](relatorio/P3_Equipe6_Projeto.pdf) e copie o notebook `P3_Equipe6_DiscadorDTMF.ipynb` com o nome de entrega
+`P3_Equipe6_Codigo.ipynb`. Os dois arquivos em `dados/` são as entradas necessárias para a execução
+local. O notebook gera os sinais sintéticos, os gabaritos sintéticos, o WAV reamostrado e o resumo.
+Os slides ficam fora do ZIP.
 
 ### Checklist final
 
-- [x] `dados/real_original.wav`, `dados/real_8k.wav`, `dados/rotulos.csv` no repositório
-- [x] Meta da gravação (≥ 6/7) verificada: 7/8 = 87,5 %
-- [x] Textos do notebook (seções 9, 11, 12) atualizados com a gravação real
-- [x] Notebook reexecutado do início ao fim, com `onda_real.png` e `fft_tecla5_real.png`
-- [x] Macros e textos do real preenchidos no relatório `.tex`
-- [x] Macros e figuras do real no rascunho dos slides
-- [ ] PDF do relatório compilado no Overleaf
-- [ ] Apresentação finalizada pela Yasmin (seção 8) e PDF gerado
-- [ ] Notebook testado no Colab (*Executar tudo*)
-- [ ] Ensaio da equipe e entrega
+- [x] WAV real e gabarito aprovados disponíveis no repositório.
+- [x] Notebook executado de ponta a ponta em Jupyter, com saídas salvas e dados reais.
+- [x] Resultado real confirmado em 7/8 (87,5%), com C=7, S=0, D=0 e I=1.
+- [x] Relatório compilado com duas páginas de texto principal, anexo de cálculo e apêndices A e B.
+- [ ] Confirmar a declaração de uso de IA, a divisão do trabalho e quem apresentará cada parte.
+- [ ] Abrir a cópia de entrega no Google Colab e usar *Executar tudo*.
+- [ ] Finalizar e ensaiar a apresentação.
+- [ ] Conferir os nomes e os arquivos no ZIP e enviar no SIGAA.
 
 ---
 
 ## 10. Observações técnicas
 
-* **Silêncio exatamente nulo no sintético:** 4 × 0 = 0 tornaria qualquer quadro "tom"; por isso o limiar
-  tem um piso de 10⁻⁶ (−60 dB) do quadro mais forte. No real o termo 4 × silêncio domina.
-* **Harmônico de 697 Hz:** o briefing diz que as faixas o excluem, mas 2 × 697 = 1394 Hz cai **dentro** da
-  faixa das colunas (1150–1550 Hz). Funciona porque a decisão usa o **maior** pico da faixa; isso está
-  citado como limitação. Ajustem esse trecho em qualquer texto copiado do briefing.
+* **Silêncio nulo.** Um quadro com energia zero fica inativo mesmo com limiar zero, pois a
+  comparação é estrita. O piso relativo protege contra pequenas energias residuais quando
+  a estimativa do fundo é zero. No real, o termo 4 × silêncio domina.
+* **Harmônicos na faixa alta.** Os segundos harmônicos de 697 Hz e 770 Hz caem em 1394 Hz e
+  1540 Hz, dentro da faixa de 1150–1550 Hz. O pico DTMF de coluna precisa dominar esses harmônicos.
+* **Escopo acadêmico.** As recomendações ITU-T contextualizam a telefonia e incluem critérios de
+  recepção além dos usados aqui. Goertzel é uma alternativa para avaliar frequências seletivamente.
 * **Reamostragem:** 48000 → 8000 (fator 1/6) ou 44100 → 8000 (80/441) com `scipy.signal.resample_poly`,
   que filtra antes de decimar (anti-*aliasing*). Responde à dúvida da seção 8 do briefing: sim, gravar em
   44,1/48 kHz e reamostrar.
@@ -517,9 +546,6 @@ Nome dos arquivos: **`P3_Equipe6_DiscadorDTMF`**.
   Como o limiar é 4 × a energia média do primeiro 0,5 s, esse estalo elevou o limiar acima de todos os tons
   (0 trechos detectados em uma tomada). O `gravar.py` agora grava 0,5 s a mais e os descarta; a tomada final
   foi processada com `--cortar-inicio 0.5`.
-* **Métrica com tecla a mais:** o acerto usa denominador `max(#gabarito, #detectadas)`, então 7 certas + 1
-  extra = 7/8. A checagem de meta no notebook compara o acerto com 6/7 (≥ 85,7 %), ou seja, aceita no máximo
-  um erro, como no briefing.
 * **Volume de entrada do microfone:** foi necessário subir de 50 % para 100 % no macOS para a gravação
   (depois foi devolvido a 50 %).
 * **Semente fixa:** `SEMENTE = 42` (único passo aleatório: ruído da seção 10.2).

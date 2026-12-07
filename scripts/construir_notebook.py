@@ -42,9 +42,10 @@ md(r"""
 **sintético** de resposta conhecida e (ii) uma **gravação real** feita pela equipe, comparando os dois com a
 mesma métrica.
 
-**Métrica.** Acerto = teclas corretas / teclas do gabarito (tecla a mais ou a menos na segmentação conta
-como erro) e erro médio $|f_{bin} - f|$ das duas senoides nas teclas certas.
-**Metas:** 12/12 nas teclas isoladas, 7/7 na sequência sintética, $\geq$ 6/7 na gravação e erro médio < 5 Hz
+**Métrica do projeto.** Acerto = $C/(C+S+D+I)$, com $C$ acertos, $S$ substituições, $D$ omissões e $I$
+inserções. Nas teclas corretas, medimos também o desvio médio dos centros dos bins em relação às frequências
+nominais da tabela DTMF.
+**Metas:** 12/12 nas teclas isoladas, 7/7 na sequência sintética, $\geq$ 6/7 na gravação e desvio médio < 5 Hz
 no sintético.
 
 > O notebook é executável do início ao fim (*Ambiente de execução → Executar tudo*). Os sinais sintéticos
@@ -87,6 +88,7 @@ code(r"""
 import os
 import urllib.request
 from math import gcd
+from struct import error as ErroEstruturaWav
 
 import numpy as np
 import pandas as pd
@@ -108,8 +110,8 @@ pd.set_option("display.precision", 2)
 code(r"""
 # ---------------- Parâmetros do briefing ----------------
 FS = 8000            # taxa de amostragem de trabalho (Hz), mono
-N_FFT = 1024         # amostras analisadas por tom (128 ms)
-DF = FS / N_FFT      # resolução em frequência (Hz por bin)
+N_FFT = 1024         # pontos da FFT (128 ms para preencher com amostras)
+DF = FS / N_FFT      # espaçamento da grade de frequências (Hz por bin)
 
 LINHAS = [697, 770, 852, 941]        # grupo baixo (Hz)
 COLUNAS = [1209, 1336, 1477]         # grupo alto (Hz)
@@ -138,9 +140,11 @@ pd.DataFrame(TECLADO, index=[f"{f} Hz" for f in LINHAS], columns=[f"{f} Hz" for 
 """)
 
 md(r"""
-**Nota sobre as faixas.** O harmônico de 697 Hz cai em $2\cdot697 = 1394$ Hz, *dentro* da faixa das colunas.
-Num sinal ideal ele não existe; num alto-falante real ele aparece, mas bem abaixo do pico da coluna — por isso
-o critério é o **maior** pico da faixa. As faixas excluem o nível DC e os harmônicos mais altos.
+**Nota sobre as faixas.** Elas abrangem as frequências nominais e a margem de ±20 Hz. Os segundos
+harmônicos $2\cdot697=1394$ Hz e $2\cdot770=1540$ Hz caem na faixa alta. A decisão funciona quando a
+componente DTMF de coluna domina esses harmônicos. Os 8 kHz deixam todas as frequências DTMF abaixo de
+Nyquist (4 kHz), e a tolerância de 20 Hz supera o desvio ideal de arredondamento sem sobrepor as regiões
+de aceitação das frequências vizinhas, que distam pelo menos 73 Hz.
 """)
 
 # ---------------------------------------------------------------------------
@@ -149,33 +153,40 @@ md(r"""
 
 **DTMF.** Cada tecla soma duas senoides: uma do grupo baixo (linha) e uma do grupo alto (coluna):
 $$x[n] = A\sin\!\left(2\pi \tfrac{f_1}{f_s} n\right) + A\sin\!\left(2\pi \tfrac{f_2}{f_s} n\right).$$
-As 7 frequências não são múltiplas umas das outras, o que evita que harmônicos imitem outra tecla.
+Aqui $x[n]$ é a amostra no índice $n$, $A$ é a amplitude de cada senoide sintética, $f_1$ e $f_2$
+são as frequências de linha e coluna em Hz e $f_s$ é a taxa de amostragem em Hz.
 
-**DFT/FFT.** Para um bloco de $N$ amostras,
-$X[k] = \sum_{n=0}^{N-1} w[n]\,x[n]\,e^{-j2\pi kn/N}$, e o bin $k$ corresponde à frequência $k\,f_s/N$.
-A FFT calcula a DFT em $O(N\log N)$. A **resolução** é $\Delta f = f_s/N$; uma senoide de frequência $f$
-produz pico no bin mais próximo de $k = fN/f_s$, e a frequência lida é o centro desse bin
-(erro máximo $\Delta f/2$).
+**DFT/FFT.** Se $L$ amostras são observadas, a FFT calcula
+$$X[k] = \sum_{n=0}^{L-1} w[n],x[n],e^{-j2\pi kn/N_{FFT}}.$$
+$X[k]$ é o coeficiente complexo do bin de índice $k$, $w[n]$ é a janela, $j$ é a unidade imaginária e
+$N_{FFT}$ é o tamanho da transformada. O centro do bin é $f_k=kf_s/N_{FFT}$. A FFT calcula a DFT em
+$O(N_{FFT}\log N_{FFT})$. O espaçamento da grade é $\Delta f=f_s/N_{FFT}$. A capacidade de distinguir
+duas componentes depende da duração observada e da janela. Quando $L<N_{FFT}$, completar com zeros
+adensa a grade em relação à FFT de $L$ pontos, sem acrescentar informação às $L$ amostras observadas.
+Para uma frequência $f$, arredondar $fN_{FFT}/f_s$ ao bin mais próximo gera desvio de até $\Delta f/2$.
+Esse limite vale para a quantização ideal. O maior pico observado pode cair em outro bin sob ruído ou
+interferência.
 
-**Janela de Hann.** Cortar o bloco equivale a multiplicar por uma janela retangular, cujo espectro
-(sinc) tem lóbulos laterais altos (−13 dB): a energia "vaza" para bins vizinhos quando $f$ não cai no centro
-de um bin. A janela de Hann $w[n] = 0{,}5 - 0{,}5\cos(2\pi n/(N-1))$ reduz os lóbulos laterais para −31 dB
-(com queda de 18 dB/oitava), ao custo de um lóbulo principal duas vezes mais largo — aceitável aqui, porque
-as frequências DTMF estão a pelo menos 73 Hz ≈ 9 bins umas das outras.
+**Janela de Hann.** A janela retangular tem primeiro lóbulo lateral de cerca de −13 dB. A janela de Hann
+$w[n]=0{,}5-0{,}5\cos(2\pi n/(L-1))$, para $0\le n<L$, reduz esse lóbulo para cerca de −31 dB, com queda
+de 18 dB/oitava, ao custo de um lóbulo principal cerca de duas vezes mais largo. Com o bloco completo de
+1024 amostras, os primeiros nulos de Hann delimitam cerca de 31 Hz, uma largura compatível com a
+separação mínima de 73 Hz entre as frequências nominais.
 
-**Decisão.** O maior pico em 650–1000 Hz é a linha e o maior em 1150–1550 Hz é a coluna; o par vira tecla
-se cada pico estiver a no máximo 20 Hz da tabela.
+**Decisão.** O maior pico em 650–1000 Hz é o candidato a linha e o maior em 1150–1550 Hz é o candidato
+a coluna. O par vira tecla se cada pico estiver a no máximo 20 Hz da frequência nominal mais próxima.
 
-**Segmentação.** A energia de quadros de 20 ms, $E_m = \sum_{n} x[n]^2$, separa tom de silêncio: o quadro é
-tom quando $E_m > 4\,\bar E_{sil}$ (energia média do silêncio inicial, ≈ +6 dB acima do ruído).
+**Segmentação.** Medimos a energia em quadros de 20 ms para separar os tons longos e as pausas da
+coleta. Cinco quadros ativos consecutivos são exigidos para reduzir a aceitação de eventos curtos.
+A fórmula do limiar está na seção 6.
 """)
 
 # ---------------------------------------------------------------------------
 md(r"""
 ## 3. Cálculo à mão (caso pequeno)
 
-Com $f_s = 8000$ Hz e $N = 1024$: $\Delta f = 8000/1024 = 7{,}8125$ Hz. O bloco dura $1024/8000 = 0{,}128$ s
-e cabe no centro de um tom de 0,4 s (3200 amostras). Para cada frequência: $k = fN/f_s$, bin = inteiro mais
+Com $f_s = 8000$ Hz e $N_{FFT} = 1024$: $\Delta f = 8000/1024 = 7{,}8125$ Hz. O bloco dura $1024/8000 = 0{,}128$ s
+e cabe no centro de um tom de 0,4 s (3200 amostras). Para cada frequência nominal $f$: $k_* = fN_{FFT}/f_s$, bin = inteiro mais
 próximo, centro = bin·Δf. A célula abaixo refaz a tabela feita à mão e confere com `assert`.
 """)
 
@@ -185,18 +196,18 @@ for f in LINHAS + COLUNAS:
     k = f * N_FFT / FS            # posição "contínua" do pico
     b = int(round(k))             # bin mais próximo
     centro = b * DF               # frequência lida
-    tab_mao.append({"freq (Hz)": f, "k = fN/fs": round(k, 2), "bin": b,
-                    "centro (Hz)": round(centro, 1), "erro (Hz)": round(abs(centro - f), 1)})
+    tab_mao.append({"freq (Hz)": f, "k* = f N_FFT / fs": round(k, 2), "bin": b,
+                    "centro (Hz)": round(centro, 1), "desvio (Hz)": round(abs(centro - f), 1)})
 tab_mao = pd.DataFrame(tab_mao)
 display(tab_mao)
 
 # Conferência com a tabela feita à mão no briefing
 assert DF == 7.8125
 assert list(tab_mao["bin"]) == [89, 99, 109, 120, 155, 171, 189]
-assert list(tab_mao["erro (Hz)"]) == [1.7, 3.4, 0.4, 3.5, 1.9, 0.1, 0.4]
+assert list(tab_mao["desvio (Hz)"]) == [1.7, 3.4, 0.4, 3.5, 1.9, 0.1, 0.4]
 
 viz = min(np.diff(LINHAS).min(), np.diff(COLUNAS).min())
-print(f"Δf = {DF} Hz | bloco = {N_FFT / FS * 1000:.0f} ms | pior erro de centro = {tab_mao['erro (Hz)'].max()} Hz")
+print(f"Δf = {DF} Hz | bloco = {N_FFT / FS * 1000:.0f} ms | pior erro de centro = {tab_mao['desvio (Hz)'].max()} Hz")
 print(f"Tecla 5 -> bins {round(770 * N_FFT / FS)} e {round(1336 * N_FFT / FS)}; "
       f"vizinha mais próxima a {viz} Hz, então ±{TOL_HZ} Hz não troca a tecla.")
 """)
@@ -205,8 +216,8 @@ print(f"Tecla 5 -> bins {round(770 * N_FFT / FS)} e {round(1336 * N_FFT / FS)}; 
 md(r"""
 ## 4. Sinal sintético de controle
 
-`gerar_dtmf` monta o áudio com as mesmas durações da gravação: 0,5 s de silêncio inicial, tons de 0,4 s
-(3200 amostras) e pausas de 0,2 s (1600 amostras). No tom, $x[n] = 0{,}5\sin(2\pi f_1 n/8000) + 0{,}5\sin(2\pi f_2 n/8000)$;
+`gerar_dtmf` usa durações controladas: 0,5 s de silêncio inicial, tons de 0,4 s (3200 amostras) e pausas
+de 0,2 s (1600 amostras). Na gravação, as durações dos tons e das pausas variam. No tom, $x[n] = 0{,}5\sin(2\pi f_1 n/8000) + 0{,}5\sin(2\pi f_2 n/8000)$;
 no silêncio, $x[n]=0$. Devolve o áudio e o gabarito no formato do `rotulos.csv` (`tecla, inicio, fim`, em
 amostras; `fim` é exclusivo).
 """)
@@ -253,8 +264,9 @@ display(Audio(x_seq, rate=FS))
 md(r"""
 ## 5. FFT nas duas faixas
 
-`espectro` pega as 1024 amostras do **centro** do trecho (evita as bordas, onde o tom liga/desliga), aplica a
-janela e calcula a FFT real. `decodificar_tom` procura o maior pico em cada faixa e transforma o par em tecla
+`espectro` usa até 1024 amostras do **centro** do trecho, aplica a janela e calcula a FFT real de 1024
+pontos. O recorte central evita as transições dos tons longos. Para trechos menores que 128 ms, a FFT
+completa o bloco janelado com zeros. `decodificar_tom` procura o maior pico em cada faixa e transforma o par em tecla
 se ambos estiverem a no máximo 20 Hz da tabela (caso contrário devolve `?`).
 """)
 
@@ -309,12 +321,12 @@ dec_iso = decodificar_cortes(x_iso, gab_iso)
 conf = dec_iso.assign(gabarito=gab_iso["tecla"].values)
 conf["bins esperados"] = [f"{round(FREQ_TECLA[t][0] * N_FFT / FS)}/{round(FREQ_TECLA[t][1] * N_FFT / FS)}" for t in conf["gabarito"]]
 conf["bins observados"] = conf["bin_linha"].astype(str) + "/" + conf["bin_coluna"].astype(str)
-conf["erro médio (Hz)"] = [np.mean([abs(r.f_linha - FREQ_TECLA[r.gabarito][0]), abs(r.f_coluna - FREQ_TECLA[r.gabarito][1])])
+conf["desvio médio (Hz)"] = [np.mean([abs(r.f_linha - FREQ_TECLA[r.gabarito][0]), abs(r.f_coluna - FREQ_TECLA[r.gabarito][1])])
                            for r in conf.itertuples()]
 conf["ok"] = conf["tecla"] == conf["gabarito"]
-display(conf[["gabarito", "tecla", "bins esperados", "bins observados", "f_linha", "f_coluna", "erro médio (Hz)", "ok"]])
+display(conf[["gabarito", "tecla", "bins esperados", "bins observados", "f_linha", "f_coluna", "desvio médio (Hz)", "ok"]])
 assert (conf["bins esperados"] == conf["bins observados"]).all(), "bin observado diferente do cálculo à mão"
-print(f"Teclas isoladas: {conf['ok'].sum()}/12 corretas; erro médio = {conf['erro médio (Hz)'].mean():.2f} Hz")
+print(f"Teclas isoladas: {conf['ok'].sum()}/12 corretas; desvio médio = {conf['desvio médio (Hz)'].mean():.2f} Hz")
 """)
 
 code(r"""
@@ -356,12 +368,15 @@ fig.tight_layout(); fig.savefig("figuras/espectro_12_teclas.png", dpi=150); plt.
 md(r"""
 ## 6. Segmentação pela energia
 
-Energia em quadros de 160 amostras (20 ms). Limiar = 4 × energia média dos quadros do silêncio inicial (0,5 s).
-Quadros consecutivos acima do limiar formam um trecho; trechos com menos de 0,1 s são descartados.
+Para cada quadro de índice $m$, calculamos $E_m=\sum_{n=0}^{q-1} x[mq+n]^2$, com $q=160$ amostras
+(20 ms) e $n$ o índice dentro do quadro. Seja $\bar E_{sil}$ a média de $E_m$ nos 25 quadros dos
+primeiros 0,5 s. O limiar é $T=\max(4\bar E_{sil},10^{-6}\max_m E_m)$. O fator quatro exige cerca de 6 dB
+acima da energia média de fundo. Quadros com $E_m>T$ são ativos e cada sequência de pelo menos cinco
+quadros ativos (100 ms) forma um trecho.
 
-No sintético o silêncio é **exatamente zero**, então $4\bar E_{sil} = 0$ e qualquer valor seria "tom".
-Por isso o limiar tem um piso de $10^{-6}$ (−60 dB) da energia do quadro mais forte. Na gravação real o termo
-$4\bar E_{sil}$ domina e o piso não tem efeito.
+No silêncio exatamente nulo, $E_m=0$ fica inativo pela comparação estrita, mesmo se $T=0$. O piso relativo
+de $10^{-6}$ (−60 dB em relação ao quadro mais forte) evita que qualquer energia positiva residual
+ative um quadro quando a estimativa do fundo é zero. No WAV real, $4\bar E_{sil}$ domina o piso.
 """)
 
 code(r"""
@@ -401,33 +416,125 @@ def decodificar_audio(x, janela="hann"):
 md(r"""
 ## 7. Métricas
 
-* **Acerto** = teclas corretas / teclas do gabarito. Cada tecla do gabarito é correta quando **exatamente um**
-  trecho detectado se sobrepõe a ela e esse trecho foi decodificado como a tecla certa. Para que tecla a mais
-  também conte como erro, o denominador é $\max(\#\text{gabarito}, \#\text{detectadas})$.
-* **Erro em Hz**: média de $|f_{bin} - f|$ das duas senoides, nas teclas certas ($f$ = frequência nominal da tabela).
+O pareamento é um a um, em ordem temporal, e exige sobreposição de duração positiva. Entre os
+alinhamentos possíveis, escolhemos o que dá mais acertos, depois menos erros e, por fim, maior soma
+das durações sobrepostas.
+
+* **Contagens.** $C$ é o número de pares corretos, $S$ o de pares com tecla diferente (substituições),
+  $D$ o de rótulos sem par (omissões) e $I$ o de detecções sem par (inserções).
+* **Acerto adotado no projeto.** $C/(C+S+D+I)$ é a proporção de ocorrências corretas entre as ocorrências
+  contabilizadas pelo pareamento. Um ensaio sem rótulos nem detecções tem acerto indefinido (`NaN`).
+* **Desvio em Hz.** Média de $|f_{bin}-f_{nom}|$ sobre as duas componentes de cada par correto,
+  em que $f_{bin}$ é o centro do bin selecionado e $f_{nom}$ é a frequência nominal da tabela DTMF.
+  Sem pares corretos, o desvio é indefinido (`NaN`).
 """)
 
 code(r"""
 def avaliar(det, gab):
-    detalhes, corretas = [], 0
-    for g in gab.itertuples():
-        sob = det[(det["inicio"] < g.fim) & (det["fim"] > g.inicio)]
-        tecla_dec = "".join(sob["tecla"]) if len(sob) else "-"
-        ok = len(sob) == 1 and sob.iloc[0]["tecla"] == g.tecla
-        erro = np.nan
-        if ok:
-            f1, f2 = FREQ_TECLA[g.tecla]
-            erro = (abs(sob.iloc[0]["f_linha"] - f1) + abs(sob.iloc[0]["f_coluna"] - f2)) / 2
-        corretas += ok
-        detalhes.append({"gabarito": g.tecla, "decodificada": tecla_dec, "ok": ok, "erro (Hz)": erro})
-    total = max(len(gab), len(det))
-    return {"corretas": corretas, "total": total, "acerto": corretas / total if total else np.nan,
-            "erro_hz": np.nanmean([d["erro (Hz)"] for d in detalhes]) if corretas else np.nan,
-            "string": "".join(det["tecla"]), "detalhes": pd.DataFrame(detalhes)}
+    det = list(det.sort_values(["inicio", "fim"], kind="stable").itertuples(index=False))
+    gab = list(gab.sort_values(["inicio", "fim"], kind="stable").itertuples(index=False))
+    n, m = len(gab), len(det)
 
+    # Cada posição (i, j) guarda o melhor alinhamento dos prefixos de tamanhos i e j.
+    # Comparação lexicográfica: mais acertos, menos erros, mais amostras sobrepostas.
+    pontos = [[(0, 0, 0)] * (m + 1) for _ in range(n + 1)]
+    passos = [[""] * (m + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        pontos[i][0], passos[i][0] = (0, -i, 0), "D"
+    for j in range(1, m + 1):
+        pontos[0][j], passos[0][j] = (0, -j, 0), "I"
+
+    for i, g in enumerate(gab, start=1):
+        for j, d in enumerate(det, start=1):
+            candidatos = []
+            sobreposicao = min(g.fim, d.fim) - max(g.inicio, d.inicio)
+            if sobreposicao > 0:
+                c, neg_erros, dur = pontos[i - 1][j - 1]
+                igual = g.tecla == d.tecla
+                candidatos.append(((c + igual, neg_erros - (not igual), dur + sobreposicao),
+                                   "C" if igual else "S"))
+            c, neg_erros, dur = pontos[i - 1][j]
+            candidatos.append(((c, neg_erros - 1, dur), "D"))
+            c, neg_erros, dur = pontos[i][j - 1]
+            candidatos.append(((c, neg_erros - 1, dur), "I"))
+            # Empate exato: max mantém o primeiro candidato (par, omissão, inserção).
+            pontos[i][j], passos[i][j] = max(candidatos, key=lambda candidato: candidato[0])
+
+    # Recupera a classificação de cada ocorrência percorrendo o alinhamento de trás para frente.
+    contagens = dict.fromkeys("CSDI", 0)
+    detalhes, desvios = [], []
+    i, j = n, m
+    while i or j:
+        evento = passos[i][j]
+        contagens[evento] += 1
+        g = gab[i - 1] if evento != "I" else None
+        d = det[j - 1] if evento != "D" else None
+        erro = np.nan
+        if evento == "C":
+            f1, f2 = FREQ_TECLA[g.tecla]
+            erro = (abs(d.f_linha - f1) + abs(d.f_coluna - f2)) / 2
+            desvios.append(erro)
+        detalhes.append({"gabarito": g.tecla if g is not None else "-",
+                         "decodificada": d.tecla if d is not None else "-",
+                         "evento": evento, "ok": evento == "C", "erro (Hz)": erro})
+        i -= g is not None
+        j -= d is not None
+
+    total = sum(contagens.values())
+    return {**contagens, "corretas": contagens["C"], "total": total,
+            "acerto": contagens["C"] / total if total else np.nan,
+            "erro_hz": float(np.mean(desvios)) if desvios else np.nan,
+            "string": "".join(d.tecla for d in det),
+            "detalhes": pd.DataFrame(detalhes[::-1], columns=[
+                "gabarito", "decodificada", "evento", "ok", "erro (Hz)"])}
 
 res_iso = avaliar(dec_iso, gab_iso)
-print(f"Teclas isoladas : {res_iso['corretas']}/{res_iso['total']}  erro médio = {res_iso['erro_hz']:.2f} Hz")
+print(f"Teclas isoladas : {res_iso['corretas']}/{res_iso['total']}  desvio médio = {res_iso['erro_hz']:.2f} Hz")
+""")
+
+code(r"""
+# Rótulos e detecções artificiais: cada tupla é (tecla, início, fim), em amostras.
+def testar_avaliar():
+    um = ("1", 0, 100)
+    dois = ("2", 200, 300)
+    extra = ("?", 400, 500)
+    casos = [
+        ("perfeita", [um, dois], [um, dois], (2, 0, 0, 0)),
+        ("substituição", [um, dois], [um, ("3", 200, 300)], (1, 1, 0, 0)),
+        ("omissão", [um, dois], [um], (1, 0, 1, 0)),
+        ("inserção", [um], [um, extra], (1, 0, 0, 1)),
+        ("inserção e omissão", [um, dois], [um, extra], (1, 0, 1, 1)),
+        ("uma detecção sobre dois rótulos iguais", [um, ("1", 200, 300)],
+         [("1", 0, 300)], (1, 0, 1, 0)),
+        ("duas detecções para um rótulo", [um],
+         [("1", 0, 30), ("1", 30, 100)], (1, 0, 0, 1)),
+        ("sem detecções", [um], [], (0, 0, 1, 0)),
+        ("sem rótulos nem detecções", [], [], (0, 0, 0, 0)),
+        ("intervalos apenas encostam", [um], [("1", 100, 200)], (0, 0, 1, 1)),
+    ]
+    colunas = ["tecla", "inicio", "fim"]
+    for nome, rotulos, deteccoes, esperado in casos:
+        gab = pd.DataFrame(rotulos, columns=colunas)
+        det = pd.DataFrame(deteccoes, columns=colunas).assign(f_linha=697, f_coluna=1209)
+        r = avaliar(det, gab)
+        C, S, D, I = (r[k] for k in "CSDI")
+        assert (C, S, D, I) == esperado, nome
+        assert C + S + D == len(gab) and C + S + I == len(det), nome
+        total = sum(esperado)
+        assert r["total"] == total, nome
+        assert (r["acerto"] == esperado[0] / total if total else np.isnan(r["acerto"])), nome
+        if not C:
+            assert np.isnan(r["erro_hz"]), nome
+
+    # Um único rótulo pode casar com dois trechos: o trecho mais longo deve vencer o empate.
+    det = pd.DataFrame([("1", 0, 30), ("1", 30, 100)], columns=colunas)
+    det = det.assign(f_linha=[700, 697], f_coluna=1209)
+    assert avaliar(det, pd.DataFrame([um], columns=colunas))["erro_hz"] == 0
+
+    print(f"Métrica: {len(casos)} casos de contagem e teste de desempate aprovados.")
+
+
+testar_avaliar()
 """)
 
 # ---------------------------------------------------------------------------
@@ -469,7 +576,7 @@ det_seq, E_seq, lim_seq = decodificar_audio(x_seq)
 res_seq = avaliar(det_seq, gab_seq)
 display(det_seq)
 print(f"Sequência sintética: decodificada '{res_seq['string']}' (gabarito '{SEQUENCIA}') -> "
-      f"{res_seq['corretas']}/{res_seq['total']}, erro médio = {res_seq['erro_hz']:.2f} Hz")
+      f"{res_seq['corretas']}/{res_seq['total']}, desvio médio = {res_seq['erro_hz']:.2f} Hz")
 plot_onda_cortes(x_seq, det_seq, E_seq, lim_seq, gab_seq,
                  titulo=f"Sintético '{SEQUENCIA}': decodificado '{res_seq['string']}'", arquivo="figuras/onda_sintetico.png")
 """)
@@ -492,8 +599,9 @@ amostras a 8000 Hz) foi proposto pela segmentação e **conferido à mão** (fig
 (48000→8000 = fator 1/6), que aplica um filtro passa-baixas FIR anti-aliasing antes da decimação. Todas as
 frequências DTMF (< 1,5 kHz) ficam bem abaixo da nova frequência de Nyquist (4 kHz).
 
-Os arquivos são baixados do repositório da equipe no GitHub (links *raw* abaixo). Se já existirem na pasta
-`dados/`, são usados diretamente. Sem eles, esta seção apenas avisa e o notebook continua.
+O WAV e o CSV são obrigatórios. O notebook usa os arquivos locais em `dados/` quando disponíveis e
+busca no GitHub os que faltarem. Se uma entrada estiver indisponível ou inválida, esta seção interrompe
+a execução e informa qual arquivo deve ser recuperado.
 """)
 
 code(r"""
@@ -506,20 +614,29 @@ ARQ_WAV_REAL = "dados/real_original.wav"
 ARQ_ROTULOS = "dados/rotulos.csv"
 
 
-def baixar(url, destino):
-    if url and not os.path.exists(destino):
+def obter_arquivo(url, destino):
+    if not os.path.exists(destino):
         print(f"Baixando {url} ...")
-        urllib.request.urlretrieve(url, destino)
+        temporario = destino + ".part"
+        try:
+            urllib.request.urlretrieve(url, temporario)
+            os.replace(temporario, destino)
+        except OSError as erro:
+            if os.path.exists(temporario):
+                os.remove(temporario)
+            raise RuntimeError(
+                f"Não foi possível obter {destino}. Verifique a conexão ou copie o arquivo "
+                f"oficial de {url} para {destino} e execute novamente."
+            ) from erro
 
 
 def ler_wav(caminho):
-    # Lê WAV em float [-1, 1], mono. Devolve (fs, x, fração de amostras clipadas).
-    fs, y = wavfile.read(caminho)
-    if np.issubdtype(y.dtype, np.integer):
-        y = y / float(np.iinfo(y.dtype).max)
-    y = np.asarray(y, dtype=float)
-    if y.ndim > 1:
-        y = y.mean(axis=1)
+    fs, amostras = wavfile.read(caminho)
+    if fs <= 0 or amostras.dtype != np.int16 or amostras.ndim != 1 or amostras.size == 0:
+        raise ValueError("esperado WAV PCM de 16 bits mono, com amostras e taxa válida")
+    y = amostras.astype(float) / 32767
+    if not np.any(y != y[0]):
+        raise ValueError("o sinal é constante")
     return fs, y, float(np.mean(np.abs(y) >= 0.999))
 
 
@@ -530,63 +647,72 @@ def para_8k(y, fs_orig, fs=FS):
     return resample_poly(y, fs // g, int(fs_orig) // g)
 
 
-try:
-    baixar(URL_WAV_REAL, ARQ_WAV_REAL)
-    baixar(URL_ROTULOS, ARQ_ROTULOS)
-except Exception as e:
-    print("Falha no download:", e)
+def ler_rotulos(caminho, n_amostras):
+    gab = pd.read_csv(caminho, dtype={"tecla": str})
+    if set(gab.columns) != {"tecla", "inicio", "fim"}:
+        raise ValueError("esperadas exatamente as colunas tecla, inicio e fim")
+    if gab["tecla"].tolist() != list(SEQUENCIA):
+        raise ValueError(f"esperada a sequência {SEQUENCIA}, em ordem")
+    inicio, fim = gab["inicio"], gab["fim"]
+    if inicio.dtype.kind not in "iu" or fim.dtype.kind not in "iu":
+        raise ValueError("inicio e fim devem ser inteiros em amostras a 8000 Hz")
+    if not ((inicio >= 0) & (inicio < fim) & (fim <= n_amostras)).all():
+        raise ValueError("cada intervalo deve satisfazer 0 <= inicio < fim <= tamanho do sinal a 8000 Hz")
+    if (inicio.to_numpy()[1:] < fim.to_numpy()[:-1]).any():
+        raise ValueError("os intervalos devem estar ordenados e sem sobreposição")
+    return gab
 
-TEM_REAL = os.path.exists(ARQ_WAV_REAL)
-if TEM_REAL:
+
+obter_arquivo(URL_WAV_REAL, ARQ_WAV_REAL)
+obter_arquivo(URL_ROTULOS, ARQ_ROTULOS)
+try:
     fs_orig, y_orig, frac_clip = ler_wav(ARQ_WAV_REAL)
     x_real = para_8k(y_orig, fs_orig)
-    salvar_wav("dados/real_8k.wav", x_real)
-    print(f"Gravação: {fs_orig} Hz, {len(y_orig) / fs_orig:.2f} s -> {len(x_real)} amostras a {FS} Hz")
-    print(f"Pico = {np.abs(y_orig).max():.3f} ({20 * np.log10(np.abs(y_orig).max()):.1f} dBFS); "
-          f"amostras clipadas = {100 * frac_clip:.3f}%")
-    if frac_clip > 0:
-        print("ATENÇÃO: a gravação clipou -> refazer a tomada (briefing, seção 3).")
-    gab_real = pd.read_csv(ARQ_ROTULOS, dtype={"tecla": str}) if os.path.exists(ARQ_ROTULOS) else None
-    if gab_real is None:
-        print("rotulos.csv não encontrado: a avaliação usará só a string decodificada.")
-    display(Audio(x_real, rate=FS))
-else:
-    x_real, gab_real = None, None
-    print("Gravação real ainda não disponível: suba dados/real_original.wav e dados/rotulos.csv no repositório.")
+    if len(x_real) < int(DUR_SILENCIO * FS) or not np.isfinite(x_real).all() or not np.any(x_real):
+        raise ValueError("sinal reamostrado nulo, não finito ou menor que 0,5 s")
+except (OSError, ValueError, EOFError, ErroEstruturaWav) as erro:
+    raise ValueError(f"WAV inválido em {ARQ_WAV_REAL}. Restaure o WAV oficial e execute novamente. "
+                     f"Detalhe: {erro}") from erro
+
+try:
+    gab_real = ler_rotulos(ARQ_ROTULOS, len(x_real))
+except (OSError, ValueError) as erro:
+    raise ValueError(f"Gabarito inválido em {ARQ_ROTULOS}. Restaure o CSV oficial e execute novamente. "
+                     f"Detalhe: {erro}") from erro
+
+salvar_wav("dados/real_8k.wav", x_real)
+print(f"Gravação: {fs_orig} Hz, {len(y_orig) / fs_orig:.2f} s -> {len(x_real)} amostras a {FS} Hz")
+print(f"Pico = {np.abs(y_orig).max():.3f} ({20 * np.log10(np.abs(y_orig).max()):.1f} dBFS); "
+      f"amostras clipadas = {100 * frac_clip:.3f}%")
+if frac_clip > 0:
+    print("ATENÇÃO: a gravação clipou -> refazer a tomada (briefing, seção 3).")
+display(Audio(x_real, rate=FS))
 """)
 
 code(r"""
-res_real = None
-if TEM_REAL:
-    det_real, E_real, lim_real = decodificar_audio(x_real)
-    display(det_real)
-    if gab_real is not None:
-        res_real = avaliar(det_real, gab_real)
-        display(res_real["detalhes"])
-    else:
-        s = "".join(det_real["tecla"])
-        corretas = sum(a == b for a, b in zip(s, SEQUENCIA))
-        res_real = {"corretas": corretas, "total": max(len(s), len(SEQUENCIA)), "string": s,
-                    "acerto": corretas / max(len(s), len(SEQUENCIA)), "erro_hz": np.nan}
-    print(f"Real: decodificada '{res_real['string']}' (esperado '{SEQUENCIA}') -> "
-          f"{res_real['corretas']}/{res_real['total']}, erro médio = {res_real['erro_hz']:.2f} Hz")
-    plot_onda_cortes(x_real, det_real, E_real, lim_real, gab_real,
-                     titulo=f"Gravação real: decodificado '{res_real['string']}'", arquivo="figuras/onda_real.png")
+det_real, E_real, lim_real = decodificar_audio(x_real)
+display(det_real)
+res_real = avaliar(det_real, gab_real)
+display(res_real["detalhes"])
+print(f"Real: decodificada '{res_real['string']}' (esperado '{SEQUENCIA}') -> "
+      f"{res_real['corretas']}/{res_real['total']}, desvio médio = {res_real['erro_hz']:.2f} Hz")
+plot_onda_cortes(x_real, det_real, E_real, lim_real, gab_real,
+                 titulo=f"Gravação real: decodificado '{res_real['string']}'", arquivo="figuras/onda_real.png")
 
-    # FFT da tecla 5 real, comparada à sintética
-    d5 = det_real[det_real["tecla"] == "5"]
-    if len(d5):
-        r5 = d5.iloc[0]
-        f, Xr = espectro(x_real[r5["inicio"]:r5["fim"]])
-        _, Xs = espectro(x_iso[t5["inicio"]:t5["fim"]])
-        fig, ax = plt.subplots(figsize=(10, 4))
-        ax.plot(f, 20 * np.log10(Xs / Xs.max() + 1e-12), color="k", lw=0.8, label="sintético")
-        ax.plot(f, 20 * np.log10(Xr / Xr.max() + 1e-12), color="C3", lw=0.8, label="real")
-        for k in (99, 171):
-            ax.axvline(k * DF, color="C0", ls="--", lw=0.8)
-        ax.set(xlim=(0, 4000), ylim=(-100, 8), xlabel="Frequência (Hz)", ylabel="dB (normalizado)",
-               title=f"Tecla 5: real (bins {r5['bin_linha']}/{r5['bin_coluna']}) x sintético (99/171)")
-        ax.legend(); fig.tight_layout(); fig.savefig("figuras/fft_tecla5_real.png", dpi=150); plt.show()
+# FFT da tecla 5 real, comparada à sintética
+d5 = det_real[det_real["tecla"] == "5"]
+if len(d5):
+    r5 = d5.iloc[0]
+    f, Xr = espectro(x_real[r5["inicio"]:r5["fim"]])
+    _, Xs = espectro(x_iso[t5["inicio"]:t5["fim"]])
+    fig, ax = plt.subplots(figsize=(10, 4))
+    ax.plot(f, 20 * np.log10(Xs / Xs.max() + 1e-12), color="k", lw=0.8, label="sintético")
+    ax.plot(f, 20 * np.log10(Xr / Xr.max() + 1e-12), color="C3", lw=0.8, label="real")
+    for k in (99, 171):
+        ax.axvline(k * DF, color="C0", ls="--", lw=0.8)
+    ax.set(xlim=(0, 4000), ylim=(-100, 8), xlabel="Frequência (Hz)", ylabel="dB (normalizado)",
+           title=f"Tecla 5: real (bins {r5['bin_linha']}/{r5['bin_coluna']}) x sintético (99/171)")
+    ax.legend(); fig.tight_layout(); fig.savefig("figuras/fft_tecla5_real.png", dpi=150); plt.show()
 """)
 
 # ---------------------------------------------------------------------------
@@ -596,8 +722,8 @@ md(r"""
 ### 10.1 Janela retangular (antes) × Hann (depois)
 
 Sem janela, o corte abrupto do bloco espalha energia por todo o espectro (vazamento). Medimos o
-**vazamento** como a porcentagem da energia do espectro que fica fora de ±3 bins dos dois picos, e
-comparamos o acerto e o erro em Hz nas 12 teclas.
+**vazamento** como a fração da soma das magnitudes quadráticas da FFT unilateral que fica fora
+de ±3 bins em torno de cada pico, em porcentagem. Também comparamos o acerto e o desvio em Hz nas 12 teclas.
 """)
 
 code(r"""
@@ -617,7 +743,7 @@ for jan in ("retangular", "hann"):
     r = avaliar(dec, gab_iso)
     vaz = np.mean([vazamento(x_iso[g.inicio:g.fim], jan) for g in gab_iso.itertuples()])
     comp_jan.append({"janela": jan, "acerto isoladas": f"{r['corretas']}/{r['total']}",
-                     "erro médio (Hz)": r["erro_hz"], "vazamento médio (%)": f"{vaz:.4f}"})
+                     "desvio médio (Hz)": r["erro_hz"], "vazamento médio (%)": f"{vaz:.4f}"})
 comp_jan = pd.DataFrame(comp_jan)
 display(comp_jan)
 
@@ -670,15 +796,14 @@ md(r"""
 
 code(r"""
 def linha(nome, r, meta):
-    if r is None:
-        return {"sinal": nome, "decodificada": "—", "acerto": "—", "acerto (%)": np.nan, "erro médio (Hz)": np.nan, "meta": meta}
-    return {"sinal": nome, "decodificada": r["string"], "acerto": f"{r['corretas']}/{r['total']}",
-            "acerto (%)": 100 * r["acerto"], "erro médio (Hz)": r["erro_hz"], "meta": meta}
+    return {"sinal": nome, "decodificada": r["string"], "acerto": f"{r['C']}/{r['total']}",
+            "acerto (%)": 100 * r["acerto"], **{k: r[k] for k in "CSDI"},
+            "desvio médio (Hz)": r["erro_hz"], "meta": meta}
 
 
 resumo = pd.DataFrame([
-    linha("12 teclas isoladas (sintético)", res_iso, "12/12, erro < 5 Hz"),
-    linha("sequência 159*06# (sintético)", res_seq, "7/7, erro < 5 Hz"),
+    linha("12 teclas isoladas (sintético)", res_iso, "12/12, desvio < 5 Hz"),
+    linha("sequência 159*06# (sintético)", res_seq, "7/7, desvio < 5 Hz"),
     linha("sequência 159*06# (gravação real)", res_real, ">= 6/7"),
 ])
 resumo.to_csv("dados/resumo_resultados.csv", index=False)
@@ -686,46 +811,45 @@ display(resumo)
 
 assert res_iso["corretas"] == 12 and res_iso["erro_hz"] < 5, "meta das teclas isoladas não atingida"
 assert res_seq["corretas"] == 7 and res_seq["total"] == 7 and res_seq["erro_hz"] < 5, "meta da sequência sintética não atingida"
-if res_real is not None:
-    print("Meta da gravação real (>= 6/7):", "atingida" if res_real["acerto"] >= 6 / 7 else "NÃO atingida")
+print("Meta da gravação real (>= 6/7):", "atingida" if res_real["acerto"] >= 6 / 7 else "NÃO atingida")
 """)
 
 # ---------------------------------------------------------------------------
 md(r"""
 ## 11. Limitações
 
-1. **Resolução × duração.** Com $N=1024$ a resolução é 7,8 Hz, mas o tom precisa durar pelo menos 128 ms
-   para encher o bloco. Tons mais curtos (a norma ITU-T Q.24 aceita tons a partir de ~40 ms) exigiriam
-   $N$ menor e, portanto, resolução pior ($N=256 \Rightarrow \Delta f = 31{,}25$ Hz, comparável à
-   tolerância de 20 Hz). A FFT calcula 513 bins para usar só 7 frequências; o algoritmo de Goertzel seria
-   mais barato.
-2. **Limiar fixo de energia.** O limiar é relativo ao silêncio inicial: se o ruído muda durante a gravação
-   (fala, cliques, eco), ou se a SNR é baixa, a segmentação erra antes da FFT — a curva da seção 10.2 mostra
-   o pipeline caindo em SNR mais alta que a FFT sozinha. Também falha se não houver silêncio no início
-   **(exemplo real):** o estalo do microfone ao ligar, nos primeiros milissegundos, elevou o limiar acima
-   dos tons e a segmentação encontrou 0 trechos numa tomada intermediária; a solução foi descartar os
-   primeiros 0,5 s da gravação.
-3. **Decisão só pelo maior pico / ausência de rejeição.** Não há verificação de *twist*, de relação
-   pico/segundo pico, nem da tolerância de ±1,5 % da norma. **Exemplo real nesta gravação:** uma pancada
-   grave (~62 Hz) de 160 ms, 3 s depois do `#`, passou no teste de energia e duração e virou tecla `?`
-   extra (`159*06#?`, 7/8). Um filtro passa-altas em ~500 Hz, ou exigir que o pico da faixa DTMF seja
-   válido, eliminaria esse erro. Harmônicos do alto-falante (ex.: $2\cdot697 = 1394$ Hz na faixa das
-   colunas) e voz nas mesmas faixas também poderiam gerar falsos positivos.
-4. **Erro de quantização da frequência.** A frequência lida é o centro do bin (erro até $\Delta f/2 \approx 3{,}9$ Hz).
-   Interpolação parabólica entre bins reduziria esse erro, mas não é necessária para a tolerância usada.
+1. **Duração observada e resolução.** Preencher 1024 amostras observadas exige 128 ms. O segmentador
+   aceita trechos a partir de 100 ms. Entre 100 e 128 ms, o zero-padding mantém a grade de 7,8125 Hz,
+   mas a observação mais curta alarga o lóbulo principal. A tabela A-1 da ITU-T Q.24 traz exemplos
+   com duração mínima de operação de 40 ms. Goertzel é uma alternativa para avaliar seletivamente
+   frequências de interesse em vez de calcular todos os bins da FFT.
+2. **Limiar fixo de energia.** Se o ruído mudar durante a gravação ou a SNR for baixa, a segmentação
+   pode errar antes da FFT. Num teste real, o estalo inicial do microfone elevou o limiar acima dos
+   tons e zerou as detecções. O descarte dos primeiros 0,5 s dessa tomada retirou o estalo.
+3. **Validação espectral simplificada.** O detector usa máximos por faixa e tolerância fixa. Voz e os
+   harmônicos de 1394 Hz e 1540 Hz podem interferir. A pancada grave de cerca de 62 Hz e 160 ms,
+   cerca de 2,7 s após o `#`, passou na segmentação. A decisão espectral a rejeitou como tecla DTMF
+   e devolveu `?`. Esse evento continua contabilizado como inserção do pipeline.
+4. **Estimativa pelo centro do bin.** $\Delta f/2\approx3{,}9$ Hz limita somente o desvio do
+   arredondamento ideal. O desvio medido aqui usa as frequências nominais como referência, e o maior
+   pico pode mudar de bin com ruído ou interferência.
+
+O projeto é um detector acadêmico de 12 teclas. As recomendações ITU-T são referências para o
+contexto de telefonia e incluem critérios fora do escopo do detector, como níveis, diferença de nível
+entre os tons (*twist*) e requisitos de duração e tolerância.
 """)
 
 md(r"""
 ## 12. Conclusão
 
 A FFT de 1024 pontos com janela de Hann identifica corretamente as 12 teclas isoladas e a sequência
-sintética `159*06#`, com o bin observado igual ao previsto no cálculo à mão e erro médio de frequência
-abaixo de 5 Hz (limitado pela resolução de 7,8 Hz). A janela de Hann reduz o vazamento espectral em
+sintética `159*06#`, com o bin observado igual ao previsto no cálculo à mão e desvio médio de frequência
+abaixo de 5 Hz em relação às frequências nominais. A janela de Hann reduz o vazamento espectral em
 ~30 dB em relação à retangular. Com ruído, o elo mais fraco é a segmentação por energia, não a FFT.
 
-Na gravação real, os **bins observados foram idênticos aos do sintético** e o erro médio também
-(1,77 Hz): o celular gera as frequências muito próximas das nominais. A diferença ficou na segmentação,
-que aceitou uma pancada grave como tecla extra (`159*06#?`, **7/8 = 87,5 %**, meta ≥ 6/7 atingida). A
+Na gravação real, os **bins observados foram idênticos aos do sintético** e o desvio médio também
+(1,77 Hz em relação à tabela). Os bins descrevem a estimativa discretizada do detector. A segmentação
+aceitou uma pancada grave como evento extra (`159*06#?`, **7/8 = 87,5 %**, meta ≥ 6/7 atingida). A
 equipe manteve essa tomada de propósito, porque o resultado é honesto e ilustra a limitação do limiar de
 energia.
 
