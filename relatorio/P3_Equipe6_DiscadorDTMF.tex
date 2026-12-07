@@ -196,64 +196,32 @@ bins observados nas 12 teclas isoladas.
 \clearpage
 \appendix
 \section{Declaração de uso de inteligência artificial}
-\textbf{ChatGPT.} Apoio à análise da especificação e dos critérios do professor, à revisão de código
-e documentação, à identificação de problemas na métrica e na obrigatoriedade das entradas reais,
-ao planejamento das correções e à revisão conceitual.
+\textbf{ChatGPT:} utilizado como ferramenta de apoio ao esclarecimento de conceitos, revisão de cálculos,
+análise dos requisitos do projeto, revisão do código Python, transcrição em LaTeX e organização do relatório.
 
-\textbf{OpenAI Codex.} Análise técnica do repositório, execução e validação do notebook, implementação
-das correções aprovadas, criação e execução de testes automatizados, atualização da documentação e
-dos resultados derivados e apoio à revisão deste relatório.
+\textbf{OpenAI Codex:} utilizado como ferramenta de apoio à análise, correção e documentação do código,
+implementação de testes automatizados, execução do notebook e atualização do relatório.
 
-\textbf{Usos informados pela equipe na apresentação.} Esclarecimento de conceitos, revisão de
-cálculos, auxílio na transcrição em LaTeX e organização do código Python.
-
-\textbf{Verificações realizadas.} O notebook foi regenerado e executado em kernel Jupyter novo.
-Em pasta sem dados, os arquivos reais foram baixados automaticamente. A ausência do WAV e a
-ausência do CSV foram simuladas separadamente e interromperam a execução. Foram testadas entradas
-inválidas e verificadas as contagens em dez casos automatizados, além do desempate por sobreposição.
-A execução também verificou os bins, reproduziu os três ensaios oficiais e recalculou a curva de SNR
-com semente 42. Na revisão final, as contagens do pareamento foram comparadas à enumeração
-independente de alinhamentos em 1.849 casos, e os sete bins do anexo foram reconferidos.
-
-\textbf{Confirmação pendente.} A equipe precisa revisar esta declaração e confirmar se houve outros
-usos de IA nas etapas anteriores, para completar o registro antes da entrega.
+\textbf{Validação:} as correções foram verificadas por meio de testes automatizados, conferência dos
+cálculos teóricos e execução integral do notebook com os sinais sintético e real. Os resultados foram
+comparados com os valores esperados.
 
 \section{Divisão do trabalho}
-\textbf{Desenvolvimento.} As responsabilidades abaixo seguem o planejamento do README. Os artefatos confirmam a execução
-das etapas do projeto. A atribuição individual segue o registro da equipe quando ele identifica
-explicitamente a contribuição.
-
 \begin{description}
-\item[João Guilherme Miranda Lago (20260001320).]
-Responsável por gravação real, reamostragem e gabarito. O README atribui a João Guilherme a coleta
-e a conferência dos rótulos da tomada entregue.
-\item[Luis Eduardo Baima do Lago Melonio Junior (20260001366).]
-Responsável pela geração dos sinais sintéticos. Confirmar sua participação individual na entrega
-dos sinais e dos gabaritos sintéticos.
-\item[Luis Guilherme Freitas de Almeida Silva (20250071616).]
-Responsável por FFT, identificação das frequências, conferência dos bins e participação na revisão
-técnica final. Confirmar com a equipe o registro das atividades individuais concluídas.
-\item[Wanderson Campos Soares (20260001221).]
-Responsável pela segmentação e decodificação. Confirmar as atividades individuais concluídas.
-\item[Yasmin Serejo Lima (20250071376).]
-Responsável por métricas, figuras, relatório e apresentação. Confirmar as contribuições individuais
-concluídas.
-\end{description}
-
-\medskip
-\noindent\textbf{Apresentação.} Distribuição oficial das falas conforme o slide 27 da apresentação
-elaborada por Yasmin.
-
-\begin{description}
-\item[João Guilherme Miranda Lago, slides 1 a 6.] Introdução, problema e sinais DTMF.
-\item[Yasmin Serejo Lima, slides 7 a 10.] Fundamentação teórica: DTMF, FFT, resolução em frequência
-e janela de Hann.
-\item[Luis Guilherme Freitas de Almeida Silva, slides 11 a 15.] Cálculo à mão: bins, frequências
-estimadas e erros.
-\item[Luis Eduardo Baima do Lago Melonio Junior, slides 16 a 18.] Implementação do algoritmo e
+\item[João Guilherme Miranda Lago (20260001320):]
+gravação e preparação do sinal real. Apresentação dos slides 1 a 6 --- introdução, problema e sinais DTMF.
+\item[Yasmin Serejo Lima (20250071376):]
+elaboração dos slides da apresentação. Apresentação dos slides 7 a 10 --- fundamentação teórica: DTMF,
+FFT, resolução em frequência e janela de Hann.
+\item[Luis Guilherme Freitas de Almeida Silva (20250071616):]
+identificação das frequências por FFT, conferência dos bins e revisão técnica do código e do relatório.
+Apresentação dos slides 11 a 15 --- cálculo à mão: bins, frequências estimadas e erros.
+\item[Luis Eduardo Baima do Lago Melonio Junior (20260001366):]
+geração dos sinais sintéticos. Apresentação dos slides 16 a 18 --- implementação do algoritmo e
 identificação das teclas.
-\item[Wanderson Campos Soares, slides 19 a 24.] Resultados, validação com métricas, limitações
-e conclusão.
+\item[Wanderson Campos Soares (20260001221):]
+segmentação e decodificação dos sinais. Apresentação dos slides 19 a 24 --- resultados, validação com
+métricas, limitações e conclusão.
 \end{description}
 
 \end{document}
